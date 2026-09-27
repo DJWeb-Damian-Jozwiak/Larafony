@@ -32,10 +32,11 @@ class McpStartCommand extends Command
         $instructions = $config->get('mcp.instructions');
         $discoveryPath = $config->get('mcp.discovery.path');
 
-        $this->output->info("Starting MCP server: {$name} v{$version}");
+        // stdout carries only JSON-RPC messages in the stdio transport, diagnostics go to stderr
+        fwrite(STDERR, "Starting MCP server: {$name} v{$version}" . PHP_EOL);
 
         if ($discoveryPath !== null) {
-            $this->output->info("Tool discovery path: {$discoveryPath}");
+            fwrite(STDERR, "Tool discovery path: {$discoveryPath}" . PHP_EOL);
         }
 
         $factory = $this->container->get(McpServerFactoryContract::class);

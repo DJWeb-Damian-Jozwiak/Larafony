@@ -8,6 +8,8 @@ use Larafony\Framework\Config\Contracts\ConfigContract;
 use Larafony\Framework\MCP\Contracts\McpServerFactoryContract;
 use Larafony\Framework\Routing\Advanced\Attributes\Route;
 use Larafony\Framework\Web\Controller;
+use Mcp\Server\Transport\Http\Middleware\CorsMiddleware;
+use Mcp\Server\Transport\Http\Middleware\DnsRebindingProtectionMiddleware;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -43,12 +45,34 @@ class McpController extends Controller
             discoveryDirs: $discoveryDirs,
         );
 
+        $responseFactory = $this->container->get(ResponseFactoryInterface::class);
+        $streamFactory = $this->container->get(StreamFactoryInterface::class);
+
+        // The SDK's default protections, with hosts / origins allowed by the application config
+        $middleware = [
+            new CorsMiddleware(allowedOrigins: $this->stringList($config->get('mcp.http.allowed_origins', []))),
+            new DnsRebindingProtectionMiddleware(
+                allowedHosts: $this->stringList($config->get('mcp.http.allowed_hosts', ['localhost', '127.0.0.1', '[::1]'])),
+                responseFactory: $responseFactory,
+                streamFactory: $streamFactory,
+            ),
+        ];
+
         $transport = new StreamableHttpTransport(
             request: $request,
-            responseFactory: $this->container->get(ResponseFactoryInterface::class),
-            streamFactory: $this->container->get(StreamFactoryInterface::class),
+            responseFactory: $responseFactory,
+            streamFactory: $streamFactory,
+            middleware: $middleware,
         );
 
         return $server->run($transport);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function stringList(mixed $value): array
+    {
+        return array_values(array_filter((array) $value, is_string(...)));
     }
 }

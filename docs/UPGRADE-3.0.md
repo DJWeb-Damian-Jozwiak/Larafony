@@ -133,3 +133,55 @@ invokable objects and array callables are resolved now.
 Infinite scroll props (`scrollProps`, needs pagination metadata), rescued deferred props (`rescuedProps`), session flash
 data (`flash`) and `preserveFragment`, error bags (`X-Inertia-Error-Bag`), Precognition and SSR. The client handles
 their absence gracefully.
+
+## MCP SDK 0.1 → 0.8
+
+`mcp/sdk` is bumped from `^0.1.0` to `^0.8.1` (latest release — there is no 1.0 yet). The SDK now speaks MCP spec
+revisions up to **2026-07-28** (stateless HTTP) next to the handshake-era ones (`2025-06-18`, `2025-11-25`) from one
+`/mcp` endpoint. Larafony's tools, resources and prompts need no changes: the attribute API used by
+`#[McpTool]`, `#[McpResource]`, `#[McpPrompt]` and `#[Schema]` (named arguments) is compatible.
+
+### Required app changes
+
+#### Allowed hosts for the HTTP endpoint (BC break)
+
+Since SDK 0.6 the HTTP transport rejects requests whose `Host` / `Origin` is not on an allow-list
+(DNS rebinding protection). The default list is `localhost`, `127.0.0.1`, `[::1]`, so **an `/mcp` endpoint served
+from a real domain answers `403 Forbidden` until the domain is allowed**:
+
+```php
+// config/mcp.php
+'http' => [
+    // hosts the /mcp endpoint is served from (Host header), and hosts of allowed browser origins
+    'allowed_hosts' => ['localhost', '127.0.0.1', '[::1]', 'mcp.example.com'],
+    // CORS: browser origins allowed to call the endpoint (default: none)
+    'allowed_origins' => ['https://app.example.com'],
+],
+```
+
+### Changes in Larafony
+
+- **PSR-17 / PSR-18 discovery.** The SDK's HTTP middleware (DNS rebinding, CORS, protocol version, OAuth) build
+  their factories through `php-http/discovery`, ignoring the factories passed to the transport. Discovery only knows
+  popular packages, so after the bump every `/mcp` request failed with
+  `No PSR-17 response factory found`. `HttpServiceProvider` now registers
+  `Larafony\Framework\Http\Discovery\LarafonyDiscoveryStrategy`, which makes Larafony's PSR-17 factories and
+  `CurlHttpClient` (PSR-18) discoverable — for the MCP SDK and any other library using `php-http/discovery`.
+- **`symfony/finder` is a direct dependency.** The SDK made it optional in 0.5, but MCP discovery
+  (`mcp.discovery.path`) needs it. Without it a `--no-dev` install does not fail — discovery errors are logged and the
+  server silently advertises **no tools**.
+- `php-http/discovery` is a direct dependency (used by `LarafonyDiscoveryStrategy`).
+- `McpController` builds the SDK's default middleware stack (`CorsMiddleware`, `DnsRebindingProtectionMiddleware`)
+  from `mcp.http.allowed_origins` / `mcp.http.allowed_hosts`.
+- `mcp:start` writes its startup messages to stderr: in the stdio transport stdout may only carry MCP messages.
+
+### SDK changes worth knowing (0.2 – 0.8)
+
+- Tool/resource/prompt elements are loaded lazily on the first request (0.7) — loader errors surface there, not at build.
+- Protocol version negotiated during `initialize`; one endpoint serves handshake-era and 2026-07-28 clients (0.8).
+- Not-found tools/prompts answer `-32602` instead of `-32002` (0.8); list-shaped tool results go to
+  `structuredContent` only on 2026-07-28 (0.8).
+- Roots, sampling and logging are deprecated by the spec (0.8, removal not before 2027-07-28).
+- Positional arguments of `Builder::addTool()` / `addResource()` / `addPrompt()`, `Tool`, `McpTool`, `McpResource`,
+  `McpPrompt` changed (a `$title` was inserted, 0.5/0.6) — use named arguments.
+- `Mcp\Schema\Resource` renamed to `Mcp\Schema\ResourceDefinition` (0.6).

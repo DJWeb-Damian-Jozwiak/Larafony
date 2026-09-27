@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Http\ServiceProviders;
 
 use Larafony\Framework\Container\Contracts\ContainerContract;
+use Larafony\Framework\Http\Discovery\LarafonyDiscoveryStrategy;
 use Larafony\Framework\Http\Factories\RequestFactory;
 use Larafony\Framework\Http\Factories\ResponseFactory;
 use Larafony\Framework\Http\Factories\ServerRequestFactory;
@@ -39,6 +40,7 @@ class HttpServiceProvider extends \Larafony\Framework\Container\ServiceProvider
     public function register(ContainerContract $container): self
     {
         parent::register($container);
+        LarafonyDiscoveryStrategy::register();
         $container->set(
             ServerRequestInterface::class,
             $container->get(ServerRequestFactoryInterface::class)->createServerRequestFromGlobals(),
