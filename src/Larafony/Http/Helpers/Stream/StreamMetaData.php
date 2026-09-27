@@ -26,6 +26,10 @@ final class StreamMetaData
         public readonly string $mode = 'r',
         public readonly bool $seekable = false,
         public readonly int $unread_bytes = 0,
+        public readonly ?string $mediatype = null,
+        public readonly ?bool $base64 = null,
+        /** @var array<string, mixed>|null */
+        public readonly ?array $crypto = null,
     ) {
     }
 

@@ -45,8 +45,9 @@ class LineParser
 
     private function parseValue(string $line): ParsedLine
     {
-        $matches = [];
-        preg_match(self::PATTERN, $line, $matches);
+        if (preg_match(self::PATTERN, $line, $matches) !== 1) {
+            throw new ParseError("Invalid syntax at line {$this->lineNumber}");
+        }
         [, $key, $rawValue] = $matches;
         $parsed = $this->valueParser->parse($rawValue);
 

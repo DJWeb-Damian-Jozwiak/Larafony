@@ -133,4 +133,12 @@ class StreamTest extends TestCase
         $this->assertIsArray($all);
     }
 
+    public function testGetMetadataOfDataUriStream()
+    {
+        $stream = new StreamFactory()->createStreamFromResource(fopen('data://text/plain;base64,SGVsbG8=', 'r'));
+        $this->assertSame('text/plain', $stream->getMetadata('mediatype'));
+        $this->assertTrue($stream->getMetadata('base64'));
+        $this->assertSame('Hello', $stream->getContents());
+    }
+
 }
