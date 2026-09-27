@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\Database\ORM;
 
+use BackedEnum;
 use Larafony\Framework\Clock\Contracts\Clock;
 use Larafony\Framework\Database\ORM\Contracts\NotifyPropertyChangesContract;
 use Stringable;
@@ -33,6 +34,7 @@ class PropertyObserver implements NotifyPropertyChangesContract
     public function toString(mixed $value): mixed
     {
         return match (true) {
+            $value instanceof BackedEnum => $value->value,
             $value instanceof Stringable => (string) $value,
             $value instanceof \DateTimeInterface || $value instanceof Clock => $value->format('Y-m-d H:i:s'),
             is_array($value), is_object($value) => json_encode($value),

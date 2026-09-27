@@ -17,10 +17,12 @@ readonly class ArrayCaster extends CastUsing
      */
     public static function toArray(string $value): array
     {
-        if (str_contains($value, ',')) {
-            return explode(',', $value);
+        // JSON first: JSON objects and lists contain commas too
+        if (json_validate($value)) {
+            return (array) json_decode($value, true, flags: JSON_THROW_ON_ERROR);
         }
-        return json_decode($value, true, flags: JSON_THROW_ON_ERROR);
+
+        return explode(',', $value);
     }
 
     /**

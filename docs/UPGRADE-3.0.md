@@ -253,3 +253,24 @@ passwords and inactive users never trigger a write. The new hash is made with `p
 plain password that happens to look like a hash is still hashed.
 
 New API: `User::PASSWORD_ALGORITHM`, `User::passwordNeedsRehash()`, `User::rehashPasswordIfRequired(string $plainPassword)`.
+
+## ORM attribute casting: `castBack` on write
+
+`#[CastUsing(callback, castBack)]` documented a write-side cast, but `AttributeCaster::castBack()` was never called:
+values were converted for the database by `PropertyObserver::toString()` alone. Fixed together with the issues it hid:
+
+- **`castBack` runs when a property changes.** `Model::markPropertyAsChanged()` stores
+  `AttributeCaster::castBack()` of the value, so `#[CastUsing(Instant::from(...), Instant::toDatetimeString(...))]`
+  writes `2026-09-27 14:30:00` (it wrote `Instant::__toString()`, ATOM: `2026-09-27T14:30:00+00:00`).
+- **Attributes extending `CastUsing` work.** `AttributeCaster` looked the attribute up without
+  `ReflectionAttribute::IS_INSTANCEOF`, so `#[ArrayCaster]` was ignored even when reading.
+- **Backed enums are stored as their value.** Without a `castBack` an enum was `json_encode()`d:
+  `Status::Active` was stored as `"active"` (with quotes) and `Status::from()` could not read it back.
+- **`ArrayCaster::toArray()` tries JSON first.** It split any value containing a comma, so JSON objects with more
+  than one key (`{"user_id":5,"ip":"…"}`) became garbage; plain `a,b,c` lists still work.
+- **`fill()` accepts already cast values.** `fill()` serves database rows and application code alike; an array or
+  object that already has the property's type (array, `Clock`, `Instant`, enum, …) is no longer passed to the cast
+  callback (`#[ArrayCaster]` would get an array, `Status::from()` an enum).
+- **`DatabaseLog` uses `#[ArrayCaster]`** for `context` and `metadata`. Its `$casts` array was never read, so a log
+  row loaded from the database put a JSON string into an `array` property (`TypeError`).
+- Resolved `#[CastUsing]` attributes are cached per class and property.

@@ -132,9 +132,10 @@ abstract class Model implements PropertyChangesContract, \JsonSerializable
 
     public function markPropertyAsChanged(string $property_name): void
     {
+        // Value as stored in the database: the #[CastUsing] castBack callable, if the property defines one
         $this->observer->markPropertyAsChanged(
             $property_name,
-            $this->$property_name,
+            $this->attribute_caster->castBack($this->$property_name, $property_name, $this),
         );
     }
 

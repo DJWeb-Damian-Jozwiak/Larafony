@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\Database\ORM\Entities;
 
+use Larafony\Framework\Database\ORM\Attributes\ArrayCaster;
 use Larafony\Framework\Database\ORM\Model;
 
 class DatabaseLog extends Model
@@ -27,6 +28,7 @@ class DatabaseLog extends Model
     /**
      * @var array<int|string, mixed>
      */
+    #[ArrayCaster]
     public array $context {
         get => $this->context;
         set {
@@ -38,6 +40,7 @@ class DatabaseLog extends Model
     /**
      * @var ?array<int|string, mixed>
      */
+    #[ArrayCaster]
     public ?array $metadata {
         get => $this->metadata;
         set {
@@ -45,12 +48,4 @@ class DatabaseLog extends Model
             $this->markPropertyAsChanged('metadata');
         }
     }
-
-    /**
-     * @var array<string, string>
-     */
-    public array $casts = [
-        'metadata' => 'array',
-        'context' => 'array',
-    ];
 }
