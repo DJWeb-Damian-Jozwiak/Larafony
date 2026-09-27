@@ -72,3 +72,64 @@ It outputs the v3 script tag + mount point for the `$page` view variable
 - `Inertia::location(string $url)` — `409` + `X-Inertia-Location` for Inertia requests, `302` otherwise.
 - `Inertia::getVersion()` is public.
 - `InertiaMiddleware::onVersionChange()` — protected hook, override to customise the version mismatch response.
+
+### Inertia v3 prop types
+
+`Larafony\Framework\View\Inertia\Inertia` exposes the v3 prop types as static factories. Props are resolved by
+`PropsResolver`, which also emits the page object metadata the client needs (`deferredProps`, `mergeProps`,
+`prependProps`, `deepMergeProps`, `matchPropsOn`, `onceProps`, `sharedProps` — each only when non-empty).
+
+```php
+use Larafony\Framework\View\Inertia\Inertia;
+
+return $this->inertia('Dashboard', [
+    // always included, even on partial reloads that did not ask for it
+    'auth' => Inertia::always(fn () => $this->currentUser()),
+
+    // never sent on a full visit, only when requested: router.reload({ only: ['users'] })
+    'users' => Inertia::optional(fn () => User::all()),
+
+    // left out of the first response, fetched by the client right after render; same group = one request
+    'stats' => Inertia::defer(fn () => $this->stats()),
+    'audit' => Inertia::defer(fn () => $this->audit(), 'slow'),
+
+    // merged into the client's data on partial reloads (infinite lists, chat, ...)
+    'posts' => Inertia::merge($page->items)->matchOn('id'),
+    'messages' => Inertia::merge($messages)->prepend(),
+    'feed' => Inertia::merge($feed)->append('data', 'id'),  // merge at a nested path, match on id
+    'settings' => Inertia::deepMerge($settings),
+
+    // resolved once, remembered by the client across visits
+    'plans' => Inertia::once(fn () => Plan::all())->as('plans')->until(3600),
+
+    // dot-notation keys and nested prop types are supported
+    'user.permissions' => $permissions,
+]);
+```
+
+| Factory | Full visit | Partial reload | Metadata |
+|---------|-----------|----------------|----------|
+| `always($value)` | included | always included | – |
+| `optional(Closure)` | skipped, not announced | only when requested | – |
+| `defer(Closure, $group = 'default')` | skipped | only when requested | `deferredProps[group][]` |
+| `merge($value)` / `->prepend()` / `->append($path, $matchOn)` / `->matchOn($key)` | included | only when requested | `mergeProps`, `prependProps`, `matchPropsOn` |
+| `deepMerge($value)` | included | only when requested | `deepMergeProps` |
+| `once(Closure)` / `->as($key)` / `->until($ttl)` / `->fresh()` | included unless the client already has it (`X-Inertia-Except-Once-Props`) | same | `onceProps[key] = {prop, expiresAt}` |
+
+`defer()` and `optional()` can be combined with `->once()`, `defer()` with `->merge()`. Merge metadata is skipped for
+props listed in `X-Inertia-Reset`.
+
+History encryption: `$inertia->encryptHistory()` and `$inertia->clearHistory()` add `encryptHistory: true` /
+`clearHistory: true` to the page object (omitted otherwise, as v3 expects).
+
+#### Behaviour change: strings are never called
+
+Previously every prop passing `is_callable()` was invoked, so a plain string that happens to name a PHP function was
+executed: `'clock' => 'time'` was sent as a timestamp and `'sort' => 'max'` threw `ArgumentCountError`. Only closures,
+invokable objects and array callables are resolved now.
+
+#### Not implemented (yet)
+
+Infinite scroll props (`scrollProps`, needs pagination metadata), rescued deferred props (`rescuedProps`), session flash
+data (`flash`) and `preserveFragment`, error bags (`X-Inertia-Error-Bag`), Precognition and SSR. The client handles
+their absence gracefully.

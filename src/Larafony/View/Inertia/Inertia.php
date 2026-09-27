@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\View\Inertia;
 
+use Closure;
+use Larafony\Framework\View\Inertia\Props\AlwaysProp;
+use Larafony\Framework\View\Inertia\Props\DeferProp;
+use Larafony\Framework\View\Inertia\Props\MergeProp;
+use Larafony\Framework\View\Inertia\Props\OnceProp;
+use Larafony\Framework\View\Inertia\Props\OptionalProp;
 use Larafony\Framework\View\ViewManager;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use stdClass;
 
 class Inertia
 {
@@ -19,6 +24,10 @@ class Inertia
     private string $rootView = 'inertia';
 
     private ?string $version = null;
+
+    private bool $encryptHistory = false;
+
+    private bool $clearHistory = false;
 
     public function __construct(
         private readonly ServerRequestInterface $request,
@@ -37,16 +46,84 @@ class Inertia
     public function render(string $component, array $props = []): ResponseInterface
     {
         $responseFactory = new ResponseFactory($this->request, $this->viewManager);
-        $mergedProps = array_merge($this->sharedProps, $props);
+        [$resolvedProps, $metadata] = new PropsResolver($this->request, $component)->resolve($this->sharedProps, $props);
 
         $page = [
             'component' => $component,
-            'props' => $this->resolveProps($mergedProps, $component),
+            'props' => $resolvedProps,
             'url' => $this->getUrl(),
             'version' => $this->getVersion(),
+            ...$metadata,
+            ...array_filter(['encryptHistory' => $this->encryptHistory, 'clearHistory' => $this->clearHistory]),
         ];
 
         return $responseFactory->createResponse($page, $this->rootView);
+    }
+
+    /**
+     * Prop included on every request, even partial reloads that did not ask for it
+     */
+    public static function always(mixed $value): AlwaysProp
+    {
+        return new AlwaysProp($value);
+    }
+
+    /**
+     * Prop never sent on a full visit, resolved only when a partial reload requests it (`only: ['prop']`)
+     */
+    public static function optional(Closure $callback): OptionalProp
+    {
+        return new OptionalProp($callback);
+    }
+
+    /**
+     * Prop loaded by the client right after the page renders; props sharing a group are fetched together
+     */
+    public static function defer(Closure $callback, string $group = 'default'): DeferProp
+    {
+        return new DeferProp($callback, $group);
+    }
+
+    /**
+     * Prop appended to the client's existing value on partial reloads (`->prepend()`, `->matchOn('id')`, ...)
+     */
+    public static function merge(mixed $value): MergeProp
+    {
+        return new MergeProp($value);
+    }
+
+    /**
+     * Prop deep-merged into the client's existing value on partial reloads
+     */
+    public static function deepMerge(mixed $value): MergeProp
+    {
+        return new MergeProp($value)->deepMerge();
+    }
+
+    /**
+     * Prop resolved once and remembered by the client across visits (`->as()`, `->until()`, `->fresh()`)
+     */
+    public static function once(Closure $callback): OnceProp
+    {
+        return new OnceProp($callback);
+    }
+
+    /**
+     * Encrypt this page's state in the browser history (requires a secure context on the client)
+     */
+    public function encryptHistory(bool $encrypt = true): self
+    {
+        $this->encryptHistory = $encrypt;
+        return $this;
+    }
+
+    /**
+     * Clear the encrypted browser history, e.g. after logout
+     */
+    public function clearHistory(bool $clear = true): self
+    {
+        $this->clearHistory = $clear;
+        return $this;
     }
 
     /**
@@ -114,62 +191,5 @@ class Inertia
         $query = $uri->getQuery();
 
         return $uri->getPath() . ($query !== '' ? '?' . $query : '');
-    }
-
-    /**
-     * Resolve lazy props and handle partial reloads
-     *
-     * @param array<string, mixed> $props
-     *
-     * @return array<string, mixed>
-     */
-    private function resolveProps(array $props, string $component): array
-    {
-        // Partial reloads only apply to the component currently displayed by the client
-        if ($this->request->getHeaderLine('X-Inertia-Partial-Component') === $component) {
-            $props = $this->filterPartialProps($props);
-        }
-
-        // Resolve callable props (lazy evaluation)
-        $props = array_map(
-            static fn ($value) => is_callable($value) ? $value() : $value,
-            $props
-        );
-
-        // `errors` is always present and always serialized as an object
-        $errors = $props['errors'] ?? [];
-        $props['errors'] = $errors === [] ? new stdClass() : $errors;
-
-        return $props;
-    }
-
-    /**
-     * @param array<string, mixed> $props
-     *
-     * @return array<string, mixed>
-     */
-    private function filterPartialProps(array $props): array
-    {
-        $only = $this->parseHeader('X-Inertia-Partial-Data');
-        $except = $this->parseHeader('X-Inertia-Partial-Except');
-
-        // `only` narrows first, then `except` removes from that subset; `errors` is never filtered out
-        return array_filter(
-            $props,
-            static fn (string $key) => $key === 'errors'
-                || (($only === null || in_array($key, $only, true))
-                && ($except === null || ! in_array($key, $except, true))),
-            ARRAY_FILTER_USE_KEY
-        );
-    }
-
-    /**
-     * @return array<int, string>|null
-     */
-    private function parseHeader(string $name): ?array
-    {
-        $values = array_filter(array_map('trim', explode(',', $this->request->getHeaderLine($name))));
-
-        return $values === [] ? null : array_values($values);
     }
 }
