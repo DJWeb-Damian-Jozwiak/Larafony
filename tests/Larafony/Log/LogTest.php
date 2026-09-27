@@ -25,8 +25,7 @@ final class LogTest extends TestCase
 
         $container = $this->createStub(ContainerContract::class);
         $container->method('get')
-            ->with(LoggerInterface::class)
-            ->willReturn($this->mockLogger);
+            ->willReturnMap([[LoggerInterface::class, $this->mockLogger]]);
 
         $this->log = new Log($container);
     }

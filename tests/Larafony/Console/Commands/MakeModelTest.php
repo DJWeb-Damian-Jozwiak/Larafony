@@ -64,8 +64,7 @@ final class MakeModelTest extends TestCase
     {
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('app.models.path', 'src/Models/')
-            ->willReturn($this->tempModelsDir . '/');
+            ->willReturnMap([['app.models.path', 'src/Models/', $this->tempModelsDir . '/']]);
 
         $output = $this->createMock(Output::class);
         $output->expects($this->once())
@@ -192,8 +191,7 @@ final class MakeModelTest extends TestCase
     {
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('app.models.path', 'src/Models/')
-            ->willReturn($this->tempModelsDir . '/');
+            ->willReturnMap([['app.models.path', 'src/Models/', $this->tempModelsDir . '/']]);
 
         $output = $this->createStub(Output::class);
         $commandCaller = $this->createStub(CommandCaller::class);
@@ -224,8 +222,7 @@ final class MakeModelTest extends TestCase
     {
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('app.models.path', 'src/Models/')
-            ->willReturn($this->tempModelsDir . '/');
+            ->willReturnMap([['app.models.path', 'src/Models/', $this->tempModelsDir . '/']]);
 
         $output = $this->createStub(Output::class);
 

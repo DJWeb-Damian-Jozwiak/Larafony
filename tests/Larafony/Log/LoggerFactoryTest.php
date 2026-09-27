@@ -50,8 +50,7 @@ final class LoggerFactoryTest extends TestCase
     {
         $this->configMock
             ->method('get')
-            ->with('logging')
-            ->willReturn($config);
+            ->willReturnMap([['logging', $config]]);
     }
 
     #[Test]

@@ -56,8 +56,7 @@ final class MakeMigrationTest extends TestCase
     {
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('database.migrations.path', 'database/migrations/')
-            ->willReturn($this->tempDir);
+            ->willReturnMap([['database.migrations.path', 'database/migrations/', $this->tempDir]]);
 
         $output = $this->createMock(Output::class);
         $output->expects($this->once())
@@ -98,8 +97,7 @@ final class MakeMigrationTest extends TestCase
     {
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('database.migrations.path', 'database/migrations/')
-            ->willReturn($this->tempDir);
+            ->willReturnMap([['database.migrations.path', 'database/migrations/', $this->tempDir]]);
 
         $output = $this->createMock(Output::class);
         $output->expects($this->once())
@@ -132,8 +130,7 @@ final class MakeMigrationTest extends TestCase
     {
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('database.migrations.path', 'database/migrations/')
-            ->willReturn($this->tempDir);
+            ->willReturnMap([['database.migrations.path', 'database/migrations/', $this->tempDir]]);
 
         $output = $this->createMock(Output::class);
         $output->expects($this->once())
@@ -173,8 +170,7 @@ final class MakeMigrationTest extends TestCase
 
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('database.migrations.path', 'database/migrations/')
-            ->willReturn($customPath);
+            ->willReturnMap([['database.migrations.path', 'database/migrations/', $customPath]]);
 
         $output = $this->createMock(Output::class);
         $output->expects($this->once())->method('info');
@@ -205,8 +201,7 @@ final class MakeMigrationTest extends TestCase
         // First migration at 10:30:45
         $config = $this->createStub(ConfigContract::class);
         $config->method('get')
-            ->with('database.migrations.path', 'database/migrations/')
-            ->willReturn($this->tempDir);
+            ->willReturnMap([['database.migrations.path', 'database/migrations/', $this->tempDir]]);
 
         $output = $this->createMock(Output::class);
         $output->expects($this->once())->method('info');

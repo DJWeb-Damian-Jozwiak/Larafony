@@ -95,8 +95,9 @@ class DatabaseQueueTest extends TestCase
     public function testDelete(): void
     {
         $queryBuilder = $this->createMock(QueryBuilder::class);
-        // Mock finding the job
-        $queryBuilder->method('where')
+        // Mock finding the job, then deleting it (Model::delete() filters by primary key again)
+        $queryBuilder->expects($this->exactly(2))
+            ->method('where')
             ->with('id', '=', '123')
             ->willReturnSelf();
 
