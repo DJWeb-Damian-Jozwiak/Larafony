@@ -75,7 +75,7 @@ class User extends Model
             $this->markPropertyAsChanged('is_active');
         }
     }
-    #[CastUsing(ClockFactory::parse(...))]
+    #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
     public ?Clock $last_login_at {
         get => $this->last_login_at;
         set {
@@ -83,7 +83,7 @@ class User extends Model
             $this->markPropertyAsChanged('last_login_at');
         }
     }
-    #[CastUsing(ClockFactory::parse(...))]
+    #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
     public Clock $created_at {
         get => $this->created_at;
         set {
@@ -92,7 +92,7 @@ class User extends Model
         }
     }
 
-    #[CastUsing(ClockFactory::parse(...))]
+    #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
     public Clock $updated_at {
         get => $this->updated_at;
         set {

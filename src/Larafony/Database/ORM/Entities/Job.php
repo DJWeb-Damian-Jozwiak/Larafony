@@ -45,7 +45,7 @@ class Job extends Model
         }
     }
 
-    #[CastUsing(ClockFactory::parse(...))]
+    #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
     public Clock $available_at {
         get => $this->available_at;
         set {
@@ -54,7 +54,7 @@ class Job extends Model
         }
     }
 
-    #[CastUsing(ClockFactory::parse(...))]
+    #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
     public Clock $created_at {
         get => $this->created_at;
         set {

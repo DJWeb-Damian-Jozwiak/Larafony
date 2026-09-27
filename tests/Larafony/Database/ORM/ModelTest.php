@@ -57,7 +57,7 @@ class ModelTest extends TestCase
                 }
             }
 
-            #[CastUsing(ClockFactory::parse(...))]
+            #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
             public ?Clock $created_at {
                 get => $this->created_at;
                 set {

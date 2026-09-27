@@ -115,6 +115,15 @@ final class ClockFactory
     }
 
     /**
+     * Format a Clock for a DATETIME column - the castBack counterpart of parse():
+     * #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
+     */
+    public static function toDatetimeString(Clock $clock): string
+    {
+        return $clock->format(TimeFormat::DATETIME);
+    }
+
+    /**
      * Get an Instant representing the current time.
      */
     public static function instant(): Instant

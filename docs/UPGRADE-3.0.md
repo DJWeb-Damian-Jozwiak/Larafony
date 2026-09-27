@@ -274,3 +274,6 @@ values were converted for the database by `PropertyObserver::toString()` alone. 
 - **`DatabaseLog` uses `#[ArrayCaster]`** for `context` and `metadata`. Its `$casts` array was never read, so a log
   row loaded from the database put a JSON string into an `array` property (`TypeError`).
 - Resolved `#[CastUsing]` attributes are cached per class and property.
+- New `ClockFactory::toDatetimeString(Clock)` — the write counterpart of `ClockFactory::parse()`. Framework entities
+  (`User`, `Job`) declare both directions: `#[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]`.
+  Recommended for application models too; backed enums need no `castBack` (stored as `->value`).

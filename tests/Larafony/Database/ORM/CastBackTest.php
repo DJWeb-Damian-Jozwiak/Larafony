@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\Tests\Database\ORM;
 
+use Larafony\Framework\Clock\ClockFactory;
 use Larafony\Framework\Clock\Instant;
 use Larafony\Framework\Database\Base\Query\QueryBuilder;
 use Larafony\Framework\Database\DatabaseManager;
@@ -11,6 +12,8 @@ use Larafony\Framework\Database\ORM\Attributes\ArrayCaster;
 use Larafony\Framework\Database\ORM\Attributes\CastUsing;
 use Larafony\Framework\Database\ORM\DB;
 use Larafony\Framework\Database\ORM\Entities\DatabaseLog;
+use Larafony\Framework\Database\ORM\Entities\Job;
+use Larafony\Framework\Database\ORM\Entities\User;
 use Larafony\Framework\Database\ORM\Model;
 use PHPUnit\Framework\TestCase;
 
@@ -152,5 +155,35 @@ class CastBackTest extends TestCase
 
         $this->assertSame(['user_id' => 5, 'ip' => '127.0.0.1'], $log->context);
         $this->assertNull($log->metadata);
+    }
+
+    public function testClockFactoryToDatetimeStringIsTheCounterpartOfParse(): void
+    {
+        $this->assertSame('2026-09-27 14:30:00', ClockFactory::toDatetimeString(ClockFactory::parse('2026-09-27 14:30:00')));
+    }
+
+    public function testUserDatesRoundTrip(): void
+    {
+        $user = new User()->fill([
+            'last_login_at' => '2026-09-27 14:30:00',
+            'created_at' => '2026-01-02 03:04:05',
+            'updated_at' => '2026-02-03 04:05:06',
+        ]);
+
+        $this->assertSame([
+            'last_login_at' => '2026-09-27 14:30:00',
+            'created_at' => '2026-01-02 03:04:05',
+            'updated_at' => '2026-02-03 04:05:06',
+        ], $this->stored($user));
+    }
+
+    public function testJobDatesRoundTrip(): void
+    {
+        $job = new Job()->fill(['available_at' => '2026-09-27 15:00:00', 'created_at' => '2026-09-27 14:30:00']);
+
+        $this->assertSame(
+            ['available_at' => '2026-09-27 15:00:00', 'created_at' => '2026-09-27 14:30:00'],
+            $this->stored($job)
+        );
     }
 }
