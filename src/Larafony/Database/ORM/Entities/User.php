@@ -30,8 +30,8 @@ class User extends Model
     public string $password {
         get => $this->password;
         set {
-            // Auto-hash password if not already hashed (Argon2id)
-            $this->password = str_starts_with($value, '$argon2') ? $value : password_hash($value, PASSWORD_ARGON2ID);
+            // Keep values that already are a hash (e.g. loaded from the database), hash everything else (Argon2id)
+            $this->password = self::isPasswordHash($value) ? $value : password_hash($value, PASSWORD_ARGON2ID);
             $this->markPropertyAsChanged('password');
         }
     }
@@ -189,5 +189,20 @@ class User extends Model
         $cache = Cache::instance();
         $cache->forget("user.{$this->id}.roles");
         $cache->forget("user.{$this->id}.permissions");
+    }
+
+    /**
+     * Same check as Laravel's Hash::isHashed() (password_get_info()), plus legacy bcrypt variants.
+     * password_get_info() only recognises PHP's own `$2y$` bcrypt prefix, while password_verify() also accepts
+     * `$2a$`, `$2b$` and `$2x$` hashes produced by other systems - those must be stored as they are,
+     * not treated as a plain password and hashed again.
+     */
+    private static function isPasswordHash(string $value): bool
+    {
+        if (password_get_info($value)['algo'] !== null) {
+            return true;
+        }
+
+        return preg_match('/\A\$2[abxy]\$(?:0[4-9]|[12][0-9]|3[01])\$[.\/A-Za-z0-9]{53}\z/', $value) === 1;
     }
 }

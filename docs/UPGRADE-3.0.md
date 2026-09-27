@@ -227,3 +227,18 @@ Behaviour changes:
 - `E_USER_DEPRECATED` is no longer treated as a fatal error at shutdown. A silenced deprecation
   (`error_reporting` without `E_USER_DEPRECATED`) left in `error_get_last()` made a successfully finished command
   report a `FatalError` (and, before the non-interactive mode, start the endless debugger).
+
+## User password hashing
+
+`User::$password` hashes a plain password on assignment and keeps values that already are a hash. The "is it a hash"
+check used to be `str_starts_with($value, '$argon2')`, which broke in two ways:
+
+- any other hash was hashed again — including on **every load from the database**, since hydration goes through the
+  same setter. Users with bcrypt hashes (migrated from Laravel, Symfony, Node, …) could never log in;
+- a plain password starting with `$argon2` was stored **as plain text**.
+
+The check is now the one Laravel uses (`Hash::isHashed()` → `password_get_info($value)['algo'] !== null`), recognising
+every algorithm PHP supports (argon2i, argon2id, bcrypt `$2y$`), plus the legacy bcrypt variants `$2a$`, `$2b$`, `$2x$`:
+`password_get_info()` only knows PHP's own `$2y$`, while `password_verify()` accepts all of them. Those are matched by a
+strict pattern (cost 04–31, 53 characters of salt and hash) so look-alike strings are still hashed. New passwords are
+hashed with Argon2id, as before.
