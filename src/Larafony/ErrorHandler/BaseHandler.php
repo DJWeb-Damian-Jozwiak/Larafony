@@ -62,7 +62,6 @@ abstract class BaseHandler
             E_CORE_ERROR,
             E_COMPILE_ERROR,
             E_USER_ERROR,
-            E_USER_DEPRECATED,
         ], true);
     }
 }

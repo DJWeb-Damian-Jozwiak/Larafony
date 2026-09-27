@@ -224,3 +224,6 @@ Behaviour changes:
   of crashing inside the error handler (it passed a string to the `int` exit callback → `TypeError`).
 - `ConsoleHandler::__construct(ConsoleRenderer $renderer, Closure $exit, ConsoleReportRenderer $reportRenderer = new ConsoleReportRenderer(), ?bool $interactive = null, ?Closure $errorOutput = null)` —
   the second argument is the process exit callback and receives the exit code; `$interactive = null` auto-detects.
+- `E_USER_DEPRECATED` is no longer treated as a fatal error at shutdown. A silenced deprecation
+  (`error_reporting` without `E_USER_DEPRECATED`) left in `error_get_last()` made a successfully finished command
+  report a `FatalError` (and, before the non-interactive mode, start the endless debugger).
