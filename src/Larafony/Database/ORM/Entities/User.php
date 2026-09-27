@@ -13,6 +13,11 @@ use Larafony\Framework\Database\ORM\Model;
 
 class User extends Model
 {
+    /**
+     * Algorithm for new password hashes; hashes made with anything else are upgraded on the next login
+     */
+    public const string PASSWORD_ALGORITHM = PASSWORD_ARGON2ID;
+
     public string $email {
         get => $this->email;
         set {
@@ -31,7 +36,7 @@ class User extends Model
         get => $this->password;
         set {
             // Keep values that already are a hash (e.g. loaded from the database), hash everything else (Argon2id)
-            $this->password = self::isPasswordHash($value) ? $value : password_hash($value, PASSWORD_ARGON2ID);
+            $this->password = self::isPasswordHash($value) ? $value : password_hash($value, self::PASSWORD_ALGORITHM);
             $this->markPropertyAsChanged('password');
         }
     }
@@ -189,6 +194,30 @@ class User extends Model
         $cache = Cache::instance();
         $cache->forget("user.{$this->id}.roles");
         $cache->forget("user.{$this->id}.permissions");
+    }
+
+    public function passwordNeedsRehash(): bool
+    {
+        return password_needs_rehash($this->password, self::PASSWORD_ALGORITHM);
+    }
+
+    /**
+     * Re-hash and save the password when its hash uses an outdated algorithm or options (e.g. bcrypt → Argon2id),
+     * like Laravel's rehash on login. Call only after $plainPassword was verified against the current hash.
+     *
+     * @return bool whether the password was re-hashed
+     */
+    public function rehashPasswordIfRequired(string $plainPassword): bool
+    {
+        if (! $this->passwordNeedsRehash()) {
+            return false;
+        }
+
+        // Hashed here, not by the setter: a plain password that happens to look like a hash must still be hashed
+        $this->password = password_hash($plainPassword, self::PASSWORD_ALGORITHM);
+        $this->save();
+
+        return true;
     }
 
     /**

@@ -34,6 +34,9 @@ class UserManager
             return false;
         }
 
+        // Upgrade hashes made with an outdated algorithm (e.g. bcrypt from a migrated app) while the plain password is known
+        $user->rehashPasswordIfRequired($password);
+
         $this->login($user, $remember);
         return true;
     }

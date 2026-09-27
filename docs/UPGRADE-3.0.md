@@ -242,3 +242,14 @@ every algorithm PHP supports (argon2i, argon2id, bcrypt `$2y$`), plus the legacy
 `password_get_info()` only knows PHP's own `$2y$`, while `password_verify()` accepts all of them. Those are matched by a
 strict pattern (cost 04–31, 53 characters of salt and hash) so look-alike strings are still hashed. New passwords are
 hashed with Argon2id, as before.
+
+### Rehash on login
+
+Like Laravel's `rehash_on_login`, `UserManager::attempt()` upgrades outdated hashes: after the password was verified
+and the user is active, `User::rehashPasswordIfRequired($password)` re-hashes and saves it when
+`password_needs_rehash()` reports a different algorithm or options than `User::PASSWORD_ALGORITHM` (Argon2id).
+Users migrated with bcrypt (`$2y$`, legacy `$2a$`…) or argon2i hashes move to Argon2id on their next login; wrong
+passwords and inactive users never trigger a write. The new hash is made with `password_hash()` directly, so a
+plain password that happens to look like a hash is still hashed.
+
+New API: `User::PASSWORD_ALGORITHM`, `User::passwordNeedsRehash()`, `User::rehashPasswordIfRequired(string $plainPassword)`.
