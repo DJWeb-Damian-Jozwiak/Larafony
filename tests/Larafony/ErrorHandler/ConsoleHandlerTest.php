@@ -6,40 +6,64 @@ namespace Larafony\ErrorHandler;
 
 use Larafony\Framework\ErrorHandler\Handlers\ConsoleHandler;
 use Larafony\Framework\ErrorHandler\Renderers\ConsoleRenderer;
+use Larafony\Framework\ErrorHandler\Renderers\ConsoleReportRenderer;
 use Larafony\Framework\Tests\TestCase;
-use PHPUnit\Framework\MockObject\Stub;
 
 class ConsoleHandlerTest extends TestCase
 {
-    private ConsoleRenderer&Stub $renderer;
-    private array $output;
-    private ConsoleHandler $handler;
+    /**
+     * @var array<int, int>
+     */
+    private array $exitCodes = [];
 
-    protected function setUp(): void
+    /**
+     * @var array<int, string>
+     */
+    private array $errorOutput = [];
+
+    private function handler(ConsoleRenderer $renderer, bool $interactive): ConsoleHandler
     {
-        $this->renderer = $this->createStub(ConsoleRenderer::class);
-        $this->output = [];
-        $this->handler = new ConsoleHandler(
-            $this->renderer,
-            fn(string $content) => $this->output[] = $content
+        return new ConsoleHandler(
+            $renderer,
+            fn (int $code) => $this->exitCodes[] = $code,
+            new ConsoleReportRenderer(),
+            $interactive,
+            fn (string $message) => $this->errorOutput[] = $message,
         );
     }
 
-    public function testHandleException(): void
+    public function testInteractiveModeStartsDebuggerAndExitsWithFailure(): void
     {
-        $exception = new \Exception('Test exception');
+        $renderer = $this->createMock(ConsoleRenderer::class);
+        $renderer->expects($this->once())->method('render')->willReturn(0);
 
-        $this->handler->handleException($exception);
+        $this->handler($renderer, interactive: true)->handleException(new \Exception('Test exception'));
 
-        $this->assertNotEmpty($this->output);
+        $this->assertSame([ConsoleHandler::EXIT_CODE], $this->exitCodes);
+        $this->assertSame([], $this->errorOutput);
     }
 
-    public function testHandleExceptionWithRenderingFailure(): void
+    public function testNonInteractiveModePrintsReportWithoutDebugger(): void
     {
-        $exception = new \Exception('Test exception');
+        $renderer = $this->createMock(ConsoleRenderer::class);
+        $renderer->expects($this->never())->method('render');
 
-        $this->handler->handleException($exception);
-        $errors = ['Critical error occurred. Please check error logs.'];
-        $this->assertEquals($errors, $this->output);
+        $this->handler($renderer, interactive: false)->handleException(new \Exception('Test exception'));
+
+        $this->assertSame([1], $this->exitCodes);
+        $this->assertCount(1, $this->errorOutput);
+        $this->assertStringStartsWith('Exception: Test exception', $this->errorOutput[0]);
+    }
+
+    public function testRenderingFailureStillReportsAndExits(): void
+    {
+        $renderer = $this->createStub(ConsoleRenderer::class);
+        $renderer->method('render')->willThrowException(new \RuntimeException('renderer broken'));
+
+        $this->handler($renderer, interactive: true)->handleException(new \LogicException('Original'));
+
+        $this->assertSame([1], $this->exitCodes);
+        $this->assertStringContainsString('Critical error occurred', $this->errorOutput[0]);
+        $this->assertStringContainsString('LogicException: Original', $this->errorOutput[0]);
     }
 }

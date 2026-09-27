@@ -185,3 +185,42 @@ from a real domain answers `403 Forbidden` until the domain is allowed**:
 - Positional arguments of `Builder::addTool()` / `addResource()` / `addPrompt()`, `Tool`, `McpTool`, `McpResource`,
   `McpPrompt` changed (a `$title` was inserted, 0.5/0.6) — use named arguments.
 - `Mcp\Schema\Resource` renamed to `Mcp\Schema\ResourceDefinition` (0.6).
+
+## Console error handler: non-interactive mode
+
+The console error handler used to always start the interactive debugger (`Debug mode: (type 'help' ...)`).
+Without a terminal — CI, cron, pipes, AI coding agents — stdin is at EOF, every prompt read an empty line, and the
+debugger printed `Unknown command` in an endless loop (about 100 MB of output in 10 seconds) and never exited.
+
+The handler now picks a mode (`Larafony\Framework\Console\Interaction::isInteractive()`):
+
+- **Interactive** (stdin and stdout are terminals) — the debugger as before.
+- **Non-interactive** when stdin or stdout is not a terminal, `--no-interaction` is passed to any command, or
+  `LARAFONY_NO_INTERACTION=1` (`true`, `yes`) is set — a one-shot plain-text report on **stderr** (no ANSI colors, no
+  prompts): exception class and message, `file:line`, source excerpt, stack trace and the chain of previous exceptions.
+
+```text
+InvalidArgumentException: Row without email
+  at /app/src/Console/Commands/ImportUsers.php:42
+
+    40|         foreach ($rows as $row) {
+    41|             if (! isset($row['email'])) {
+>   42|                 throw new InvalidArgumentException('Row without email', previous: $e);
+    43|             }
+
+Stack trace:
+#0 /app/src/Console/Commands/ImportUsers.php:28 App\Console\Commands\ImportUsers->import()
+#1 {main}
+
+Caused by: LogicException: CSV header missing
+  ...
+```
+
+Behaviour changes:
+
+- An uncaught exception now always ends the process with **exit code 1** (it was `0`, so scripts and CI treated
+  crashed commands as successful). The interactive debugger exits with `1` too after `exit`.
+- If rendering the error itself fails, the handler prints the original exception class and message to stderr instead
+  of crashing inside the error handler (it passed a string to the `int` exit callback → `TypeError`).
+- `ConsoleHandler::__construct(ConsoleRenderer $renderer, Closure $exit, ConsoleReportRenderer $reportRenderer = new ConsoleReportRenderer(), ?bool $interactive = null, ?Closure $errorOutput = null)` —
+  the second argument is the process exit callback and receives the exit code; `$interactive = null` auto-detects.
