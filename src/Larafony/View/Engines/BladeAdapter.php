@@ -14,6 +14,7 @@ use Larafony\Framework\View\Directives\ExtendDirective;
 use Larafony\Framework\View\Directives\ForDirective;
 use Larafony\Framework\View\Directives\ForeachDirective;
 use Larafony\Framework\View\Directives\IfDirective;
+use Larafony\Framework\View\Directives\InertiaDirective;
 use Larafony\Framework\View\Directives\IssetDirective;
 use Larafony\Framework\View\Directives\SectionDirective;
 use Larafony\Framework\View\Directives\SlotDirective;
@@ -165,7 +166,8 @@ class BladeAdapter extends BaseAdapter implements RendererContract
             ->addDirective(new SlotDirective())
             ->addDirective(new StackDirective())
             // Inertia/Asset directives
-            ->addDirective(new ViteDirective());
+            ->addDirective(new ViteDirective())
+            ->addDirective(new InertiaDirective());
     }
 
     private function isCached(string $template, string $cached_file): bool

@@ -33,13 +33,23 @@ class ResponseFactory
             return $this->htmlResponse($page, $rootView);
         }
 
-        // External redirect detection (409 Conflict)
-        if ($this->request->getMethod() === 'GET' && $this->wantsHtml()) {
-            return $this->locationResponse($page['url'] ?? '/');
-        }
-
         // Subsequent visits: return JSON
         return $this->jsonResponse($page);
+    }
+
+    /**
+     * Visit a URL with a full page load: 409 + X-Inertia-Location for Inertia requests,
+     * a regular redirect otherwise
+     */
+    public function locationResponse(string $url): ResponseInterface
+    {
+        if (! $this->isInertiaRequest()) {
+            return new Response()->redirect($url);
+        }
+
+        return new Response()
+            ->withStatus(409)
+            ->withHeader('X-Inertia-Location', $url);
     }
 
     /**
@@ -55,16 +65,6 @@ class ResponseFactory
 
         $view = $this->viewManager->make($rootView, ['page' => $page]);
         return $view->render();
-    }
-
-    /**
-     * Create 409 Conflict response for external redirects
-     */
-    private function locationResponse(string $url): ResponseInterface
-    {
-        return new Response()
-            ->withStatus(409)
-            ->withHeader('X-Inertia-Location', $url);
     }
 
     /**
@@ -85,14 +85,5 @@ class ResponseFactory
     private function isInertiaRequest(): bool
     {
         return $this->request->hasHeader('X-Inertia');
-    }
-
-    /**
-     * Check if request wants HTML (for external redirect detection)
-     */
-    private function wantsHtml(): bool
-    {
-        $accept = $this->request->getHeaderLine('Accept');
-        return str_contains($accept, 'text/html');
     }
 }

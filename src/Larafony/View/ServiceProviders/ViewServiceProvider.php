@@ -8,7 +8,9 @@ use Larafony\Framework\Container\Contracts\ContainerContract;
 use Larafony\Framework\Container\ServiceProvider;
 use Larafony\Framework\View\Contracts\RendererContract;
 use Larafony\Framework\View\Engines\BladeAdapter;
+use Larafony\Framework\View\Inertia\Inertia;
 use Larafony\Framework\View\ViewManager;
+use Psr\Http\Message\ServerRequestInterface;
 
 class ViewServiceProvider extends ServiceProvider
 {
@@ -31,6 +33,15 @@ class ViewServiceProvider extends ServiceProvider
 
         // Register named renderers for easy switching (future: Twig, etc.)
         $container->set('view.renderer.blade', BladeAdapter::buildDefault());
+
+        // One Inertia instance per request, so props shared by InertiaMiddleware reach controllers.
+        // Requires the request registered by HttpServiceProvider (listed before this provider).
+        if ($container->has(ServerRequestInterface::class)) {
+            $container->set(
+                Inertia::class,
+                new Inertia($container->get(ServerRequestInterface::class), $container->get(ViewManager::class))
+            );
+        }
 
         return $this;
     }

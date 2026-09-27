@@ -7,6 +7,7 @@ namespace Larafony\Framework\View\Inertia;
 use Larafony\Framework\View\ViewManager;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use stdClass;
 
 class Inertia
 {
@@ -38,17 +39,23 @@ class Inertia
         $responseFactory = new ResponseFactory($this->request, $this->viewManager);
         $mergedProps = array_merge($this->sharedProps, $props);
 
-        // Resolve lazy props only for partial reloads
-        $resolvedProps = $this->resolveProps($mergedProps);
-
         $page = [
             'component' => $component,
-            'props' => $resolvedProps,
-            'url' => $this->request->getUri()->getPath(),
+            'props' => $this->resolveProps($mergedProps, $component),
+            'url' => $this->getUrl(),
             'version' => $this->getVersion(),
         ];
 
         return $responseFactory->createResponse($page, $this->rootView);
+    }
+
+    /**
+     * Redirect to a URL outside of Inertia (external site or non-Inertia page).
+     * Inertia requests receive 409 + X-Inertia-Location, so the client performs a full `window.location` visit.
+     */
+    public function location(string $url): ResponseInterface
+    {
+        return new ResponseFactory($this->request)->locationResponse($url);
     }
 
     /**
@@ -91,11 +98,22 @@ class Inertia
     }
 
     /**
-     * Get the current version
+     * Get the current asset version
      */
-    private function getVersion(): string
+    public function getVersion(): string
     {
         return $this->version ?? '1.0';
+    }
+
+    /**
+     * Current URL (path + query string), as the client expects it in the page object
+     */
+    private function getUrl(): string
+    {
+        $uri = $this->request->getUri();
+        $query = $uri->getQuery();
+
+        return $uri->getPath() . ($query !== '' ? '?' . $query : '');
     }
 
     /**
@@ -105,28 +123,53 @@ class Inertia
      *
      * @return array<string, mixed>
      */
-    private function resolveProps(array $props): array
+    private function resolveProps(array $props, string $component): array
     {
-        // Check if this is a partial reload
-        $only = $this->request->hasHeader('X-Inertia-Partial-Data')
-            ? explode(',', $this->request->getHeaderLine('X-Inertia-Partial-Data'))
-            : null;
-
-        $partialComponent = $this->request->getHeaderLine('X-Inertia-Partial-Component');
-
-        // If partial reload, filter props
-        if ($only !== null && $partialComponent !== '') {
-            $props = array_filter(
-                $props,
-                static fn ($key) => in_array($key, $only, true),
-                ARRAY_FILTER_USE_KEY
-            );
+        // Partial reloads only apply to the component currently displayed by the client
+        if ($this->request->getHeaderLine('X-Inertia-Partial-Component') === $component) {
+            $props = $this->filterPartialProps($props);
         }
 
         // Resolve callable props (lazy evaluation)
-        return array_map(
+        $props = array_map(
             static fn ($value) => is_callable($value) ? $value() : $value,
             $props
         );
+
+        // `errors` is always present and always serialized as an object
+        $errors = $props['errors'] ?? [];
+        $props['errors'] = $errors === [] ? new stdClass() : $errors;
+
+        return $props;
+    }
+
+    /**
+     * @param array<string, mixed> $props
+     *
+     * @return array<string, mixed>
+     */
+    private function filterPartialProps(array $props): array
+    {
+        $only = $this->parseHeader('X-Inertia-Partial-Data');
+        $except = $this->parseHeader('X-Inertia-Partial-Except');
+
+        // `only` narrows first, then `except` removes from that subset; `errors` is never filtered out
+        return array_filter(
+            $props,
+            static fn (string $key) => $key === 'errors'
+                || (($only === null || in_array($key, $only, true))
+                && ($except === null || ! in_array($key, $except, true))),
+            ARRAY_FILTER_USE_KEY
+        );
+    }
+
+    /**
+     * @return array<int, string>|null
+     */
+    private function parseHeader(string $name): ?array
+    {
+        $values = array_filter(array_map('trim', explode(',', $this->request->getHeaderLine($name))));
+
+        return $values === [] ? null : array_values($values);
     }
 }
