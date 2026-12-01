@@ -122,11 +122,16 @@ props listed in `X-Inertia-Reset`.
 History encryption: `$inertia->encryptHistory()` and `$inertia->clearHistory()` add `encryptHistory: true` /
 `clearHistory: true` to the page object (omitted otherwise, as v3 expects).
 
-#### Behaviour change: strings are never called
+#### Behaviour change: only closures and prop types are called
 
 Previously every prop passing `is_callable()` was invoked, so a plain string that happens to name a PHP function was
-executed: `'clock' => 'time'` was sent as a timestamp and `'sort' => 'max'` threw `ArgumentCountError`. Only closures,
-invokable objects and array callables are resolved now.
+executed: `'clock' => 'time'` was sent as a timestamp and `'sort' => 'max'` threw `ArgumentCountError`. Array
+callables were no better: props often carry request input (`'filters' => $request->query`), and
+`?filters[x][]=Class&filters[x][]=method` made the adapter call any public static method and send the result back.
+
+Only `Closure`s and the prop types (`Inertia::always()`, `defer()`, `merge()`, `optional()`, `once()`) are resolved
+now, at every nesting level. Strings, array callables and other invokable objects are sent as data - wrap them in a
+closure (`fn () => Report::totals()`, `$service->stats(...)`) if they are meant to be evaluated lazily.
 
 #### Not implemented (yet)
 
@@ -277,3 +282,31 @@ values were converted for the database by `PropertyObserver::toString()` alone. 
 - New `ClockFactory::toDatetimeString(Clock)` — the write counterpart of `ClockFactory::parse()`. Framework entities
   (`User`, `Job`) declare both directions: `#[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]`.
   Recommended for application models too; backed enums need no `castBack` (stored as `->value`).
+
+## Query builder: identifiers and operators are validated
+
+Values were always bound, but table names, column names and operators were concatenated into the SQL as given - and
+the connection emulated prepares, which also allowed stacked queries. `->orderBy($request->query['sort'])` or
+`->where($column, $operator, $value)` with request input was an SQL injection.
+
+- **Identifiers must be plain names.** Columns, tables, `insert()`/`update()` keys and join conditions accept
+  `name`, `table.name`, `schema.table.name` and backtick-quoted segments (`` `order` ``); tables may carry an alias
+  (`users u`, `users as u`). Anything else throws `InvalidArgumentException` ("Invalid SQL column name: ...") when
+  the query is compiled. The generated SQL of valid queries is unchanged.
+- **Operators are whitelisted:** `=`, `!=`, `<>`, `<`, `>`, `<=`, `>=`, `<=>`, `LIKE`, `REGEXP`, `RLIKE` and their
+  `NOT` forms (case-insensitive). `JOIN ... ON` accepts the comparisons only.
+- **`select()` accepts columns and simple function calls:** `*`, `users.*`, `name as n`, `COUNT(*) as total`,
+  `COUNT(DISTINCT orders.id)`, `COALESCE(a, b, 0)`. For anything else use the new **`selectRaw()`** - it puts the
+  expressions into the query verbatim, so never build them from request input:
+
+  ```php
+  DB::table('users')->selectRaw(["CONCAT(first_name, ' ', last_name) as full_name"])->get();
+  ```
+
+- **`ORDER BY` quotes qualified names correctly:** `orderBy('users.created_at')` compiled to
+  `` ORDER BY `users.created_at` `` (one non-existent column) and now gives `` ORDER BY `users`.`created_at` ``.
+- **Native prepared statements, one statement per query.** The MySQL connection sets
+  `PDO::ATTR_EMULATE_PREPARES => false` and `Pdo\Mysql::ATTR_MULTI_STATEMENTS => false`. `Schema::table()` may still
+  return several statements (add / modify / drop); `Schema::execute()` runs them one at a time. **BC break:** a
+  hand-written SQL string with several `;`-separated statements is rejected - execute each statement separately.
+- `DatabaseInfo::getTable()` validates the table name it puts into `DESCRIBE`.
