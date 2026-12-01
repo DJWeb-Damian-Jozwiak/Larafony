@@ -12,6 +12,7 @@ use Larafony\Framework\Clock\Enums\TimeFormat;
 use Larafony\Framework\Clock\Enums\Timezone;
 use Larafony\Framework\Database\ORM\Contracts\Castable;
 use Stringable;
+use Time\Duration;
 
 /**
  * Immutable value object representing a specific instant in time.
@@ -317,18 +318,26 @@ final readonly class Instant implements Castable, Stringable
     }
 
     /**
-     * Add a DateInterval to this instant.
+     * Add a DateInterval or a Duration to this instant.
      */
-    public function add(DateInterval $interval): self
+    public function add(DateInterval|Duration $interval): self
     {
+        if ($interval instanceof Duration) {
+            return new self(DurationConverter::shift($this->datetime, $interval));
+        }
+
         return new self($this->datetime->add($interval));
     }
 
     /**
-     * Subtract a DateInterval from this instant.
+     * Subtract a DateInterval or a Duration from this instant.
      */
-    public function sub(DateInterval $interval): self
+    public function sub(DateInterval|Duration $interval): self
     {
+        if ($interval instanceof Duration) {
+            return new self(DurationConverter::shift($this->datetime, $interval, backwards: true));
+        }
+
         return new self($this->datetime->sub($interval));
     }
 

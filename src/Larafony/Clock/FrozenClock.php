@@ -6,6 +6,7 @@ namespace Larafony\Framework\Clock;
 
 use Larafony\Framework\Clock\Contracts\Clock;
 use Larafony\Framework\Clock\Enums\TimeFormat;
+use Time\Duration;
 
 /**
  * Frozen clock implementation for testing - allows setting fixed time.
@@ -59,9 +60,11 @@ final class FrozenClock implements Clock
     /**
      * Travel forward in time.
      */
-    public function travel(string $interval): void
+    public function travel(string|Duration $interval): void
     {
-        $this->frozenTime = $this->frozenTime->modify($interval);
+        $this->frozenTime = $interval instanceof Duration
+            ? DurationConverter::shift($this->frozenTime, $interval)
+            : $this->frozenTime->modify($interval);
     }
 
     /**

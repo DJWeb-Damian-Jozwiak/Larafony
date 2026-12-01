@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\Http\Client\Config;
 
+use Larafony\Framework\Clock\DurationConverter;
+use Time\Duration;
+
 /**
  * HTTP Client configuration DTO.
  *
@@ -25,11 +28,11 @@ final readonly class HttpClientConfig
     }
 
     /**
-     * Create config with custom timeout.
+     * Create config with custom timeout: seconds, or a Duration rounded up to whole seconds.
      */
-    public static function withTimeout(int $seconds): self
+    public static function withTimeout(Duration|int $seconds): self
     {
-        return new self(timeout: $seconds);
+        return new self(timeout: DurationConverter::toSeconds($seconds));
     }
 
     /**

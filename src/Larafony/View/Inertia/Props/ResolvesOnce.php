@@ -7,6 +7,8 @@ namespace Larafony\Framework\View\Inertia\Props;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
+use Larafony\Framework\Clock\DurationConverter;
+use Time\Duration;
 use UnitEnum;
 
 trait ResolvesOnce
@@ -17,9 +19,9 @@ trait ResolvesOnce
 
     private ?string $key = null;
 
-    private DateTimeInterface|DateInterval|int|null $until = null;
+    private DateTimeInterface|DateInterval|Duration|int|null $until = null;
 
-    public function once(bool $value = true, ?string $as = null, DateTimeInterface|DateInterval|int|null $until = null): static
+    public function once(bool $value = true, ?string $as = null, DateTimeInterface|DateInterval|Duration|int|null $until = null): static
     {
         $this->once = $value;
 
@@ -61,7 +63,7 @@ trait ResolvesOnce
     /**
      * Expire the remembered value: at a point in time, after an interval, or after a number of seconds
      */
-    public function until(DateTimeInterface|DateInterval|int $until): static
+    public function until(DateTimeInterface|DateInterval|Duration|int $until): static
     {
         $this->until = $until;
 
@@ -94,6 +96,7 @@ trait ResolvesOnce
         $expiresAt = match (true) {
             $until instanceof DateTimeInterface => $until,
             $until instanceof DateInterval => new DateTimeImmutable()->add($until),
+            $until instanceof Duration => DurationConverter::shift(new DateTimeImmutable(), $until),
             default => new DateTimeImmutable()->modify("+{$until} seconds"),
         };
 

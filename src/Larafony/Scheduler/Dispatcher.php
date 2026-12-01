@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Larafony\Framework\Scheduler;
 
 use DateTimeInterface;
+use Larafony\Framework\Clock\DurationConverter;
 use Larafony\Framework\Scheduler\Contracts\JobContract;
 use Larafony\Framework\Scheduler\Contracts\QueueContract;
+use Time\Duration;
 
 class Dispatcher
 {
@@ -31,12 +33,13 @@ class Dispatcher
     }
 
     /**
-     * Dispatch a job after a number of seconds
+     * Dispatch a job after a number of seconds or after a Duration
      */
-    public function dispatchAfter(int $seconds, JobContract $job): string
+    public function dispatchAfter(Duration|int $seconds, JobContract $job): string
     {
-        $delay = new \DateTime();
-        $delay->modify("+{$seconds} seconds");
+        $delay = $seconds instanceof Duration
+            ? DurationConverter::shift(new \DateTimeImmutable(), $seconds)
+            : new \DateTimeImmutable()->modify("+{$seconds} seconds");
 
         return $this->queue->later($delay, $job);
     }

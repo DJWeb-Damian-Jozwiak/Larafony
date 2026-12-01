@@ -9,6 +9,7 @@ use Larafony\Framework\Clock\Contracts\Clock;
 use Larafony\Framework\Clock\Enums\TimeFormat;
 use Larafony\Framework\Clock\Enums\Timezone;
 use Larafony\Framework\Database\ORM\Contracts\Castable;
+use Time\Duration;
 
 /**
  * System clock implementation using real system time.
@@ -129,10 +130,18 @@ final class SystemClock implements Clock, Castable
     }
 
     /**
-     * Sleep for given seconds.
+     * Sleep for given seconds, or for a Duration with nanosecond precision.
      */
-    public function sleep(int $seconds): void
+    public function sleep(Duration|int $seconds): void
     {
+        if ($seconds instanceof Duration) {
+            if (! $seconds->negative) {
+                time_nanosleep($seconds->seconds, $seconds->nanoseconds);
+            }
+
+            return;
+        }
+
         sleep($seconds);
     }
 

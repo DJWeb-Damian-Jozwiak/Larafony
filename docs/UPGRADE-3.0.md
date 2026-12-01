@@ -10,6 +10,14 @@ Larafony 3.0 needs **PHP 8.6** (2.x ran on 8.5): the framework uses partial func
 - a custom `SessionHandlerInterface` implementation without `create_sid()` and `validateId()` raises a warning
   (both become mandatory in PHP 9.0) - Larafony's file and database handlers implement them.
 
+### New on PHP 8.6 (no changes required)
+
+- **`Time\Duration`** is accepted wherever a number of seconds or a `DateInterval` was: `Cache::put()` / `remember()` /
+  `putMultiple()` (also tagged caches and the PSR-16 adapter), `CacheItem::expiresAfter()`, `Dispatcher::dispatchAfter()`,
+  `HttpClientConfig::withTimeout()` (rounded up to whole seconds), `Instant::add()` / `sub()`, `FrozenClock::travel()`,
+  `SystemClock::sleep()` (nanosecond precision) and the `until` of Inertia once-props.
+  `Larafony\Framework\Clock\DurationConverter` converts a `Duration` for APIs that count seconds or need a `DateInterval`.
+
 ## Inertia.js v3
 
 Larafony ships its own server-side Inertia adapter (`Larafony\Framework\View\Inertia`), so there is no Composer

@@ -7,7 +7,9 @@ namespace Larafony\Framework\Cache;
 use DateInterval;
 use DateTimeInterface;
 use Larafony\Framework\Clock\ClockFactory;
+use Larafony\Framework\Clock\DurationConverter;
 use Psr\Cache\CacheItemInterface;
+use Time\Duration;
 
 class CacheItem implements CacheItemInterface
 {
@@ -51,10 +53,12 @@ class CacheItem implements CacheItemInterface
         return $this;
     }
 
-    public function expiresAfter(\DateInterval|int|null $time): static
+    public function expiresAfter(\DateInterval|Duration|int|null $time): static
     {
         if ($time === null) {
             $this->expiry = null;
+        } elseif ($time instanceof Duration) {
+            $this->expiry = DurationConverter::shift(ClockFactory::now(), $time);
         } elseif ($time instanceof DateInterval) {
             $this->expiry = ClockFactory::now()->add($time);
         } else {

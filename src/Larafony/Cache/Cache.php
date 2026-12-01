@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Larafony\Framework\Cache;
 
 use DateInterval;
+use Larafony\Framework\Clock\DurationConverter;
 use Larafony\Framework\Cache\Factories\StorageFactory;
 use Larafony\Framework\Config\Contracts\ConfigContract;
 use Larafony\Framework\Container\Contracts\ContainerContract;
 use Psr\Cache\CacheItemPoolInterface;
+use Time\Duration;
 
 class Cache
 {
@@ -63,10 +65,13 @@ class Cache
         return $item->isHit() ? $item->get() : $default;
     }
 
-    public function put(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
+    public function put(string $key, mixed $value, DateInterval|Duration|int|null $ttl = null): bool
     {
         $item = $this->pool->getItem($key);
-        $item = $item->set($value)->expiresAfter($ttl);
+        // The pool may be any PSR-6 implementation, and PSR-6 knows only seconds and DateInterval
+        $item = $item->set($value)->expiresAfter(
+            $ttl instanceof Duration ? DurationConverter::toDateInterval($ttl) : $ttl
+        );
 
         return $this->pool->save($item);
     }
@@ -81,7 +86,7 @@ class Cache
         return $this->pool->hasItem($key);
     }
 
-    public function remember(string $key, DateInterval|int $ttl, callable $callback): mixed
+    public function remember(string $key, DateInterval|Duration|int $ttl, callable $callback): mixed
     {
         if ($this->has($key)) {
             return $this->get($key);
@@ -125,7 +130,7 @@ class Cache
     /**
      * @param array<string, mixed> $values
      */
-    public function putMultiple(array $values, DateInterval|int|null $ttl = null): bool
+    public function putMultiple(array $values, DateInterval|Duration|int|null $ttl = null): bool
     {
         return array_all($values, fn ($value, $key) => $this->put($key, $value, $ttl));
     }

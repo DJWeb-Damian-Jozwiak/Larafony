@@ -7,6 +7,7 @@ namespace Larafony\Framework\MCP\SimpleCache;
 use DateInterval;
 use Larafony\Framework\Cache\Cache;
 use Psr\SimpleCache\CacheInterface;
+use Time\Duration;
 
 /**
  * PSR-16 SimpleCache adapter wrapping Larafony's PSR-6 Cache.
@@ -26,7 +27,7 @@ final class SimpleCacheAdapter implements CacheInterface
         return $this->cache->get($key, $default);
     }
 
-    public function set(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
+    public function set(string $key, mixed $value, DateInterval|Duration|int|null $ttl = null): bool
     {
         return $this->cache->put($key, $value, $ttl);
     }
@@ -54,7 +55,7 @@ final class SimpleCacheAdapter implements CacheInterface
     /**
      * @param iterable<string, mixed> $values
      */
-    public function setMultiple(iterable $values, DateInterval|int|null $ttl = null): bool
+    public function setMultiple(iterable $values, DateInterval|Duration|int|null $ttl = null): bool
     {
         $valueArray = $values instanceof \Traversable ? iterator_to_array($values) : $values;
 

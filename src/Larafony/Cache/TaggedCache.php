@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Cache;
 
 use DateInterval;
+use Time\Duration;
 
 class TaggedCache
 {
@@ -23,7 +24,7 @@ class TaggedCache
         return $this->cache->get($this->taggedKey($key), $default);
     }
 
-    public function put(string $key, mixed $value, DateInterval|int|null $ttl = null): bool
+    public function put(string $key, mixed $value, DateInterval|Duration|int|null $ttl = null): bool
     {
         $taggedKey = $this->taggedKey($key);
         $this->addToTagReferences($taggedKey);
@@ -41,7 +42,7 @@ class TaggedCache
         return $this->cache->has($this->taggedKey($key));
     }
 
-    public function remember(string $key, DateInterval|int $ttl, callable $callback): mixed
+    public function remember(string $key, DateInterval|Duration|int $ttl, callable $callback): mixed
     {
         $taggedKey = $this->taggedKey($key);
 
