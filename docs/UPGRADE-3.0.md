@@ -17,6 +17,8 @@ Larafony 3.0 needs **PHP 8.6** (2.x ran on 8.5): the framework uses partial func
   `HttpClientConfig::withTimeout()` (rounded up to whole seconds), `Instant::add()` / `sub()`, `FrozenClock::travel()`,
   `SystemClock::sleep()` (nanosecond precision) and the `until` of Inertia once-props.
   `Larafony\Framework\Clock\DurationConverter` converts a `Duration` for APIs that count seconds or need a `DateInterval`.
+- **WebSocket engine** (`FiberEngine`) waits for sockets with `Io\Poll` (epoll / kqueue) instead of `select()`: the
+  1024-descriptor limit is gone and a handler may close its own connection. `ext-sockets` is still required.
 
 ## Inertia.js v3
 

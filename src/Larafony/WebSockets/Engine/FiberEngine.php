@@ -6,15 +6,29 @@ namespace Larafony\Framework\WebSockets\Engine;
 
 use Closure;
 use Fiber;
+use Io\Poll\Context;
+use Io\Poll\Event;
+use Io\Poll\Watcher;
 use Larafony\Framework\WebSockets\Connection;
 use Larafony\Framework\WebSockets\Contracts\EngineContract;
 use RuntimeException;
 use Socket;
 use SplObjectStorage;
+use StreamPollHandle;
 use Throwable;
+use Time\Duration;
 
+/**
+ * Single-process WebSocket engine: Io\Poll (epoll / kqueue) reports the sockets that are ready,
+ * every handler runs in its own Fiber.
+ */
 final class FiberEngine implements EngineContract
 {
+    /**
+     * How long one loop iteration waits for socket activity before suspended fibers get their turn.
+     */
+    private const int TICK_MILLISECONDS = 100;
+
     private ?Socket $serverSocket = null;
 
     private bool $running = false;
@@ -24,6 +38,11 @@ final class FiberEngine implements EngineContract
 
     /** @var SplObjectStorage<Connection, Fiber<mixed, mixed, mixed, mixed>> */
     private SplObjectStorage $fibers;
+
+    /** @var SplObjectStorage<Socket, Watcher> */
+    private SplObjectStorage $watchers;
+
+    private ?Context $poll = null;
 
     private ?Closure $onConnection = null;
 
@@ -37,6 +56,7 @@ final class FiberEngine implements EngineContract
     {
         $this->sockets = new SplObjectStorage();
         $this->fibers = new SplObjectStorage();
+        $this->watchers = new SplObjectStorage();
     }
 
     public function listen(string $host, int $port): void
@@ -63,6 +83,9 @@ final class FiberEngine implements EngineContract
                 'Failed to listen: ' . socket_strerror(socket_last_error($this->serverSocket))
             );
         }
+
+        $this->poll = new Context();
+        $this->watch($this->serverSocket);
     }
 
     public function onConnection(Closure $handler): void
@@ -107,8 +130,14 @@ final class FiberEngine implements EngineContract
             $connection->close();
         }
 
+        foreach ($this->watchers as $socket) {
+            $this->watchers[$socket]->remove();
+        }
+
         $this->sockets = new SplObjectStorage();
         $this->fibers = new SplObjectStorage();
+        $this->watchers = new SplObjectStorage();
+        $this->poll = null;
 
         if ($this->serverSocket !== null) {
             socket_close($this->serverSocket);
@@ -118,32 +147,63 @@ final class FiberEngine implements EngineContract
 
     private function tick(): void
     {
-        if ($this->serverSocket === null) {
+        if ($this->serverSocket === null || $this->poll === null) {
             return;
         }
 
-        $read = [$this->serverSocket, ...$this->sockets];
+        foreach ($this->poll->wait(Duration::fromMilliseconds(self::TICK_MILLISECONDS)) as $watcher) {
+            $socket = $watcher->getData();
 
-        $write = null;
-        $except = null;
-
-        $changed = socket_select($read, $write, $except, 0, 100000);
-
-        if ($changed === false || $changed === 0) {
-            $this->processFibers();
-
-            return;
-        }
-
-        foreach ($read as $socket) {
             if ($socket === $this->serverSocket) {
                 $this->acceptConnection();
-            } else {
+            } elseif ($socket instanceof Socket) {
                 $this->handleSocketData($socket);
             }
         }
 
+        $this->forgetClosedSockets();
         $this->processFibers();
+    }
+
+    /**
+     * Ask the poller to report when the socket has something to read or was closed by the peer.
+     */
+    private function watch(Socket $socket): void
+    {
+        $stream = socket_export_stream($socket);
+
+        if ($stream === false || $this->poll === null) {
+            throw new RuntimeException('Failed to watch socket: ' . socket_strerror(socket_last_error($socket)));
+        }
+
+        $this->watchers[$socket] = $this->poll->add(new StreamPollHandle($stream), [Event::Read], $socket);
+    }
+
+    private function unwatch(Socket $socket): void
+    {
+        if ($this->watchers->offsetExists($socket)) {
+            $this->watchers[$socket]->remove();
+            $this->watchers->offsetUnset($socket);
+        }
+    }
+
+    /**
+     * A handler may close its connection itself - the poller never reports such a socket again.
+     */
+    private function forgetClosedSockets(): void
+    {
+        $closed = [];
+
+        foreach ($this->sockets as $socket) {
+            if (! $this->sockets[$socket]->isConnected()) {
+                $closed[] = $socket;
+            }
+        }
+
+        foreach ($closed as $socket) {
+            $this->unwatch($socket);
+            $this->sockets->offsetUnset($socket);
+        }
     }
 
     private function acceptConnection(): void
@@ -171,6 +231,7 @@ final class FiberEngine implements EngineContract
         );
 
         $this->sockets[$clientSocket] = $connection;
+        $this->watch($clientSocket);
 
         if ($this->onConnection !== null) {
             $this->spawnFiber($connection, $this->onConnection, $connection);
@@ -179,7 +240,7 @@ final class FiberEngine implements EngineContract
 
     private function handleSocketData(Socket $socket): void
     {
-        if (! $this->sockets->contains($socket)) {
+        if (! $this->sockets->offsetExists($socket)) {
             return;
         }
 
@@ -205,11 +266,12 @@ final class FiberEngine implements EngineContract
             $this->spawnFiber($connection, $this->onClose, $connection);
         }
 
-        if ($this->fibers->contains($connection)) {
-            $this->fibers->detach($connection);
+        if ($this->fibers->offsetExists($connection)) {
+            $this->fibers->offsetUnset($connection);
         }
 
-        $this->sockets->detach($socket);
+        $this->unwatch($socket);
+        $this->sockets->offsetUnset($socket);
         socket_close($socket);
     }
 
@@ -242,7 +304,7 @@ final class FiberEngine implements EngineContract
             $fiber = $this->fibers[$connection];
 
             if ($fiber->isTerminated()) {
-                $this->fibers->detach($connection);
+                $this->fibers->offsetUnset($connection);
 
                 continue;
             }
@@ -254,7 +316,7 @@ final class FiberEngine implements EngineContract
                     if ($this->onError !== null) {
                         ($this->onError)($connection, $e);
                     }
-                    $this->fibers->detach($connection);
+                    $this->fibers->offsetUnset($connection);
                 }
             }
         }

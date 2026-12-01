@@ -100,7 +100,7 @@ final class Server implements ServerContract
 
     private function handleData(ConnectionContract $connection, string $data): void
     {
-        if (! $this->handshakeCompleted->contains($connection) || ! $this->handshakeCompleted[$connection]) {
+        if (! $this->handshakeCompleted->offsetExists($connection) || ! $this->handshakeCompleted[$connection]) {
             $this->handleHandshake($connection, $data);
 
             return;
@@ -206,16 +206,16 @@ final class Server implements ServerContract
     {
         $this->eventDispatcher->dispatch('close', null, $connection);
 
-        if ($this->connections->contains($connection)) {
-            $this->connections->detach($connection);
+        if ($this->connections->offsetExists($connection)) {
+            $this->connections->offsetUnset($connection);
         }
 
-        if ($this->buffers->contains($connection)) {
-            $this->buffers->detach($connection);
+        if ($this->buffers->offsetExists($connection)) {
+            $this->buffers->offsetUnset($connection);
         }
 
-        if ($this->handshakeCompleted->contains($connection)) {
-            $this->handshakeCompleted->detach($connection);
+        if ($this->handshakeCompleted->offsetExists($connection)) {
+            $this->handshakeCompleted->offsetUnset($connection);
         }
     }
 }
