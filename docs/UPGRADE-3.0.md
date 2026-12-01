@@ -429,3 +429,16 @@ named `cached_file` (for example from `$this->render('search', $request->getQuer
 file. Templates are now evaluated in their own scope, whose variables the data cannot overwrite; `$this` keeps
 working, a `this` key in the data is ignored. An exception thrown by a template no longer leaves an output buffer open.
 
+## Encryption and cookies
+
+- **`EncryptionService::decrypt()` no longer instantiates objects.** Decrypted data is unserialized with
+  `allowed_classes => false`: scalars and arrays come back unchanged, objects as `__PHP_Incomplete_Class`. Pass the
+  classes you expect (`decrypt($value, allowedClasses: [Cart::class])`) - or better, store arrays.
+- **Encryption context.** `encrypt($value, $context)` / `decrypt($value, $context)` authenticate the context with
+  the value, so a ciphertext only decrypts where it was meant to be used.
+- **Cookies are bound to their name.** `CookieManager` uses the cookie name as the context: the value of one cookie
+  cannot be replayed under another name. **BC break:** cookies written by 2.x no longer decrypt and are treated as
+  absent (users log in again once).
+- **Foreign cookies no longer break the request.** `CookieManager::get()` threw on any cookie the application had
+  not encrypted itself (analytics, another app on the domain); it now returns the default, and `all()` skips them.
+

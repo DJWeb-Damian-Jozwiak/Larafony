@@ -31,14 +31,18 @@ final class EncryptionService
         $this->key = $decodedKey;
     }
 
-    public function encrypt(#[\SensitiveParameter] mixed $value): string
+    /**
+     * @param string $context Authenticated together with the value: decrypt() needs the same context,
+     *                        so a ciphertext cannot be replayed in another place (e.g. under another cookie name)
+     */
+    public function encrypt(#[\SensitiveParameter] mixed $value, string $context = ''): string
     {
         $nonce = random_bytes(self::NONCE_LENGTH);
         $serialized = serialize($value);
 
         $ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(
             $serialized,
-            '',
+            $context,
             $nonce,
             $this->key
         );
@@ -47,7 +51,13 @@ final class EncryptionService
         return base64_encode($merged);
     }
 
-    public function decrypt(string $encrypted): mixed
+    /**
+     * @param string $context The context the value was encrypted with
+     * @param array<int, class-string>|bool $allowedClasses Classes that may be instantiated from the decrypted
+     *                        data. None by default: scalars and arrays only, objects come back as
+     *                        __PHP_Incomplete_Class - a leaked key must not turn into object injection
+     */
+    public function decrypt(string $encrypted, string $context = '', array|bool $allowedClasses = false): mixed
     {
         $decoded = base64_decode($encrypted, true);
 
@@ -60,13 +70,13 @@ final class EncryptionService
 
         $decrypted = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(
             $ciphertext,
-            '',
+            $context,
             $nonce,
             $this->key
         );
 
         DecryptionSucceeded::assert($decrypted);
 
-        return unserialize($decrypted);
+        return unserialize($decrypted, ['allowed_classes' => $allowedClasses]);
     }
 }

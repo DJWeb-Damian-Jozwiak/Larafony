@@ -94,4 +94,37 @@ class EncryptionTest extends TestCase
 
         new EncryptionService()->decrypt($fakeEncrypted);
     }
+
+    private function service(): EncryptionService
+    {
+        $config = $this->createStub(ConfigContract::class);
+        $config->method('get')->willReturn(new KeyGenerator()->generateKey());
+        Application::instance(dirname(__DIR__))->set(ConfigContract::class, $config);
+
+        return new EncryptionService();
+    }
+
+    public function testValueDecryptsOnlyInTheContextItWasEncryptedFor(): void
+    {
+        $service = $this->service();
+        $encrypted = $service->encrypt('secret', 'cookie:session');
+
+        $this->assertSame('secret', $service->decrypt($encrypted, 'cookie:session'));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Decryption failed');
+        $service->decrypt($encrypted, 'cookie:other');
+    }
+
+    public function testObjectsAreNotInstantiatedUnlessTheirClassIsAllowed(): void
+    {
+        $service = $this->service();
+        $encrypted = $service->encrypt(['list' => new \ArrayObject([1, 2])]);
+
+        $this->assertInstanceOf(\__PHP_Incomplete_Class::class, $service->decrypt($encrypted)['list']);
+        $this->assertInstanceOf(
+            \ArrayObject::class,
+            $service->decrypt($encrypted, allowedClasses: [\ArrayObject::class])['list']
+        );
+    }
 }

@@ -68,17 +68,38 @@ class CookieManagerIntegrationTest extends TestCase
             $this->manager->set($name, $value);
         }
 
-        $_COOKIE = array_combine(
-            array_keys($cookies),
-            array_map(
-                fn($value) => new EncryptionService()->encrypt($value),
-                $cookies
-            )
-        );
-
         $allCookies = $this->manager->all();
 
         $this->assertEquals($cookies, $allCookies);
+    }
+
+    public function testForeignCookiesAreTreatedAsAbsent(): void
+    {
+        $this->manager->set('ours', 'value');
+        $_COOKIE['_ga'] = 'GA1.2.123456789.1234567890';
+        $_COOKIE['tampered'] = base64_encode(random_bytes(60));
+        $_COOKIE['array'] = ['not', 'a', 'string'];
+
+        $this->assertSame('fallback', $this->manager->get('_ga', 'fallback'));
+        $this->assertNull($this->manager->get('tampered'));
+        $this->assertNull($this->manager->get('array'));
+        $this->assertSame(['ours' => 'value'], $this->manager->all());
+    }
+
+    public function testCookieValueCannotBeMovedUnderAnotherName(): void
+    {
+        $this->manager->set('theme', 'admin');
+        $_COOKIE['role'] = $_COOKIE['theme'];
+
+        $this->assertSame('admin', $this->manager->get('theme'));
+        $this->assertNull($this->manager->get('role'));
+    }
+
+    public function testObjectsInCookiesAreNotInstantiated(): void
+    {
+        $this->manager->set('object', new \ArrayObject(['a' => 1]));
+
+        $this->assertInstanceOf(\__PHP_Incomplete_Class::class, $this->manager->get('object'));
     }
 
     public function testEncryptionAndDecryption(): void
