@@ -109,7 +109,7 @@ class CacheItemPool implements CacheItemPoolInterface
     public function deleteItems(array $keys): bool
     {
         array_walk($keys, static fn ($key) => new CacheItemKeyValidator()->validate($key));
-        return array_all($keys, fn ($key) => $this->deleteItem($key));
+        return array_all($keys, $this->deleteItem(?));
     }
 
     public function save(CacheItemInterface $item): bool

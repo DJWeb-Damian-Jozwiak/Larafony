@@ -1,5 +1,5 @@
-# Build stage for PHP 8.5
-FROM php:8.5-cli-alpine AS base
+# Build stage for PHP 8.6
+FROM php:8.6-cli-alpine AS base
 
 # Install system dependencies
 RUN apk add --no-cache \

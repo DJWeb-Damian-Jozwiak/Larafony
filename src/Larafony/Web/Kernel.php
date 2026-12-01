@@ -22,7 +22,7 @@ class Kernel implements RequestHandlerInterface
     {
         return $this->middlewareStack->handle($request)
             |> $this->handleHeaders(...)
-            |> (fn (ResponseInterface $response) => $this->handleRedirects($response, $exitCallback));
+            |> $this->handleRedirects(?, $exitCallback);
     }
 
     public function handleHeaders(ResponseInterface $response): ResponseInterface

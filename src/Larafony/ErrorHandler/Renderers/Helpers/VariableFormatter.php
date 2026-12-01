@@ -24,7 +24,7 @@ readonly class VariableFormatter
     public function formatArgs(array $args): string
     {
         return implode(', ', array_map(
-            fn ($arg) => $this->format($arg),
+            $this->format(?),
             $args
         ));
     }

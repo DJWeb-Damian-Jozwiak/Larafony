@@ -23,7 +23,7 @@ class EnumColumn extends \Larafony\Framework\Database\Base\Schema\Columns\EnumCo
         $values = str_getcsv($matches[1] ?? '', escape: '');
         $values = array_filter($values, static fn (string|null $value) => (bool) $value);
         $values = array_map(
-            static fn (string $value) => str_replace("'", '', $value),
+            str_replace("'", '', ?),
             $values
         );
         return new EnumColumn(

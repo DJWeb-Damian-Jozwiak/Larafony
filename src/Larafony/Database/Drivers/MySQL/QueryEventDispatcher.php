@@ -96,7 +96,7 @@ final class QueryEventDispatcher
         $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 10);
 
         return array_map(
-            fn (array $frame) => $this->formatBacktraceFrame($frame),
+            $this->formatBacktraceFrame(?),
             $trace,
         );
     }

@@ -19,11 +19,11 @@ readonly class MigrationResolver
     public function getMigrationFiles(): array
     {
         $files = new Directory($this->migrationPath)->files
-            |> (fn ($files) => array_filter($files, $this->isMigrationFile(...)))
-            |> (static fn ($files) => array_map(
+            |> array_filter(?, $this->isMigrationFile(...))
+            |> array_map(
                 static fn (\SplFileInfo $file) => pathinfo($file->getFilename(), PATHINFO_FILENAME),
-                $files
-            ));
+                ?,
+            );
         sort($files);
         return $files;
     }

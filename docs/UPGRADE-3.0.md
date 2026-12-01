@@ -1,5 +1,15 @@
 # Upgrading to Larafony 3.0
 
+## PHP 8.6 is required
+
+Larafony 3.0 needs **PHP 8.6** (2.x ran on 8.5): the framework uses partial function application
+(`array_any($roles, $this->hasRole(?))`). On PHP 8.6 itself:
+
+- session cookies are `HttpOnly` and `SameSite=Lax` by default and strict session ids are on - Larafony already
+  configured sessions this way, so nothing changes for applications using `SessionManager`;
+- a custom `SessionHandlerInterface` implementation without `create_sid()` and `validateId()` raises a warning
+  (both become mandatory in PHP 9.0) - Larafony's file and database handlers implement them.
+
 ## Inertia.js v3
 
 Larafony ships its own server-side Inertia adapter (`Larafony\Framework\View\Inertia`), so there is no Composer

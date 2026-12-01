@@ -57,8 +57,8 @@ class RouteGroup
         $route->path = $this->prefix . '/' . ltrim($route->path, '/');
         $before = $this->middlewareBefore;
         $after = $this->middlewareAfter;
-        array_walk($before, static fn (string $middleware) => $route->withMiddlewareBefore($middleware));
-        array_walk($after, static fn (string $middleware) => $route->withMiddlewareAfter($middleware));
+        array_walk($before, $route->withMiddlewareBefore(?));
+        array_walk($after, $route->withMiddlewareAfter(?));
         $this->routes[] = $route;
     }
 

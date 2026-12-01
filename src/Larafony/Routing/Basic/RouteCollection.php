@@ -38,7 +38,7 @@ class RouteCollection
         $matcher = $this->matcher ?? new RouteMatcher();
         return array_find(
             $this->routes,
-            static fn (Route $route) => $matcher->matches($request, $route),
+            $matcher->matches($request, ?),
         ) ?? throw new RouteNotFoundError($request);
     }
 

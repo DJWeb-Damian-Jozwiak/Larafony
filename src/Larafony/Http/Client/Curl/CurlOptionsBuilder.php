@@ -109,8 +109,8 @@ final class CurlOptionsBuilder
     private function capitalizeHeaderName(string $name): string
     {
         return $name
-            |> (static fn (string $item): string => str_replace('-', ' ', $item))
+            |> str_replace('-', ' ', ?)
             |> ucwords(...)
-            |> (static fn (string $item): string => str_replace(' ', '-', $item));
+            |> str_replace(' ', '-', ?);
     }
 }

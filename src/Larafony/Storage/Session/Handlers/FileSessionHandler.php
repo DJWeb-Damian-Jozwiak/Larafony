@@ -105,7 +105,7 @@ final readonly class FileSessionHandler implements
             return 0;
         }
         $files = array_filter($files, static fn (string $file) => filemtime($file) + $max_lifetime < time());
-        array_walk($files, static fn (string $file) => unlink($file));
+        array_walk($files, unlink(?));
         return count($files);
     }
 

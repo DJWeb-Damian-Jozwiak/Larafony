@@ -49,7 +49,7 @@ final class CommandDiscovery
             static fn (\SplFileInfo $file) => new FileToClassNameConverter()
                 ->convert($file, $directoryName, $namespace),
             $files,
-        ) |> (static fn (array $classes) => array_filter($classes, static fn (string $class) => class_exists($class)));
+        ) |> array_filter(?, class_exists(?));
         foreach ($classes as $class) {
             $this->handleSingleCommand($class);
         }

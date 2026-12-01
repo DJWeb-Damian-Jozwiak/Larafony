@@ -1,6 +1,6 @@
 {
     "name": "larafony/core",
-    "description": "Larafony is a modern PHP 8.5 framework combining the elegance of Laravel, the stability of Symfony, and the power of PSR standards - built for production, not tutorials. Minimal dependencies, full PSR support, custom middleware stack, and analytics without cookies or Google.",
+    "description": "Larafony is a modern PHP 8.6 framework combining the elegance of Laravel, the stability of Symfony, and the power of PSR standards - built for production, not tutorials. Minimal dependencies, full PSR support, custom middleware stack, and analytics without cookies or Google.",
     "keywords": ["php", "framework", "psr", "http", "middleware", "container", "inertia", "vue", "blade", "php8", "modern", "clean-code"],
     "homepage": "https://www.larafony.com",
     "type": "library",
@@ -10,7 +10,7 @@
         }
     ],
     "require": {
-        "php": ">=8.5",
+        "php": ">=8.6",
         "ext-uri": "*",
         "ext-curl": "*",
         "ext-pdo": "*",
@@ -64,13 +64,13 @@
         "psr/simple-cache-implementation": "3.0"
     },
     "scripts": {
-        "test": "php8.5 vendor/bin/phpunit --no-coverage",
-        "test-coverage": "php8.5 vendor/bin/phpunit --coverage-text",
-        "test-coverage-html": "php8.5 vendor/bin/phpunit --coverage-html coverage",
-        "analyse": "php8.5 vendor/bin/phpstan analyse --memory-limit=512M",
-        "insights": "php8.5 vendor/bin/phpinsights",
-        "insights:fix": "php8.5 vendor/bin/phpinsights --fix",
-        "insights:quality": "php8.5 vendor/bin/phpinsights --min-quality=95 --min-complexity=95 --min-architecture=95 --min-style=95 --no-interaction",
+        "test": "php8.6 vendor/bin/phpunit --no-coverage",
+        "test-coverage": "php8.6 vendor/bin/phpunit --coverage-text",
+        "test-coverage-html": "php8.6 vendor/bin/phpunit --coverage-html coverage",
+        "analyse": "php8.6 vendor/bin/phpstan analyse --memory-limit=512M",
+        "insights": "php8.6 vendor/bin/phpinsights",
+        "insights:fix": "php8.6 vendor/bin/phpinsights --fix",
+        "insights:quality": "php8.6 vendor/bin/phpinsights --min-quality=95 --min-complexity=95 --min-architecture=95 --min-style=95 --no-interaction",
         "quality": [
             "@analyse",
             "@test",

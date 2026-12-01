@@ -147,7 +147,7 @@ class TemplateCompiler
      */
     private function filterPhpLines(string $content): array
     {
-        return array_filter(explode("\n", $content), static fn ($line) => str_contains($line, '<?php'));
+        return array_filter(explode("\n", $content), str_contains(?, '<?php'));
     }
 
     /**

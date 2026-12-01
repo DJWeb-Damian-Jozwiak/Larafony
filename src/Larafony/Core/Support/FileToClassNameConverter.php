@@ -16,7 +16,7 @@ final class FileToClassNameConverter
         }
 
         $relativePath = substr($realPath, strlen($realBaseDir) + 1)
-            |> (static fn (string $item) => str_replace(['\\', '.php'], ['/', ''], $item));
+            |> str_replace(['\\', '.php'], ['/', ''], ?);
 
         if ($relativePath === '') {
             return '';

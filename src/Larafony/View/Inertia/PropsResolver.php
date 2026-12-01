@@ -320,7 +320,7 @@ final class PropsResolver
      */
     private function leadsTo(string $path, array $filter): bool
     {
-        return array_any($filter, static fn (string $item) => str_starts_with($item, "{$path}."));
+        return array_any($filter, str_starts_with(?, "{$path}."));
     }
 
     /**

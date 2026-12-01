@@ -19,7 +19,7 @@ final readonly class UploadedFilesParser
     public static function parse(array $files): array
     {
         $parsed = [];
-        $files = array_filter($files, static fn (mixed $file): bool => is_array($file));
+        $files = array_filter($files, is_array(?));
 
         foreach ($files as $key => $file) {
             $stream = new StreamFactory()->createStreamFromFile($file['tmp_name'] ?? '');

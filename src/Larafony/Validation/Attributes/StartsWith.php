@@ -31,7 +31,7 @@ class StartsWith extends ValidationAttribute
         $value ??= '';
         return array_any(
             $this->prefixes,
-            static fn (string $prefix) => str_starts_with($value, $prefix)
+            str_starts_with($value, ?)
         );
     }
 }

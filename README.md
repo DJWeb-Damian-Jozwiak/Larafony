@@ -48,7 +48,7 @@ It’s designed for **production-grade applications**, not tutorials or demos.
 
 ## 🧰 Requirements
 
-- PHP ≥ 8.5
+- PHP ≥ 8.6
 - Composer 2.9+
 - PSR-compliant HTTP and container packages (installed automatically)
 - OpenSSL enabled

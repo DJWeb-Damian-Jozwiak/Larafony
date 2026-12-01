@@ -42,10 +42,10 @@ class Vite
     {
         $tags = [];
 
-        $entries = array_map(static fn ($entry) => sprintf(
+        $entries = array_map(sprintf(
             '<script type="module" src="%s/%s"></script>',
             self::VITE_DEV_SERVER,
-            $entry,
+            ?,
         ), $entrypoints);
 
         $tags = [
@@ -83,10 +83,10 @@ class Vite
             $tags[] = sprintf('<script type="module" src="/build/%s"></script>', $asset['file']);
 
             $assets = $asset['css'] ?? [];
-            $cssMap = array_map(static fn ($css) => sprintf('<link rel="stylesheet" href="/build/%s">', $css), $assets);
+            $cssMap = array_map(sprintf('<link rel="stylesheet" href="/build/%s">', ?), $assets);
             $assets = $asset['imports'] ?? [];
             $importMap = array_map(
-                static fn ($css) => sprintf('<link rel="stylesheet" href="/build/%s">', $css),
+                sprintf('<link rel="stylesheet" href="/build/%s">', ?),
                 $assets,
             );
             $tags = [...$tags, ...$cssMap, ...$importMap];

@@ -35,7 +35,7 @@ final class ListenerDiscovery
         $methods = $reflection->getMethods(ReflectionMethod::IS_PUBLIC);
         array_walk(
             $methods,
-            fn (ReflectionMethod $method) => $this->registerMethodListeners($reflection, $method, $callableTarget)
+            $this->registerMethodListeners($reflection, ?, $callableTarget)
         );
     }
 

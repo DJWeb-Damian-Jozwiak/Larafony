@@ -16,7 +16,7 @@ final class ResponseHeadersParser
     public function parse(string $rawHeaders): array
     {
         $lines = explode("\r\n", trim($rawHeaders))
-                |> (static fn (array $lines): array => array_filter($lines));
+                |> array_filter(?);
         $statusLine = array_first($lines);
 
         // Parse status line: "HTTP/1.1 200 OK"

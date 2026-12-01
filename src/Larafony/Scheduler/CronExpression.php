@@ -48,7 +48,7 @@ class CronExpression
      */
     private function matchesAnyPart(string $value, array $parts): bool
     {
-        return array_any($parts, fn ($part) => $this->matchesSinglePart($value, $part));
+        return array_any($parts, $this->matchesSinglePart($value, ?));
     }
 
     private function matchesSinglePart(string $value, string $part): bool

@@ -21,10 +21,10 @@ final readonly class HeadersParser
             }
 
             $name = substr($key, 5) //remove HTTP_ prefix
-                        |> (static fn (string $item) => str_replace('_', ' ', $item))
+                        |> str_replace('_', ' ', ?)
                         |> strtolower(...)
                         |> ucwords(...)
-                        |> (static fn (string $item) => str_replace(' ', '-', $item));
+                        |> str_replace(' ', '-', ?);
 
             $headers[$name] = (string) $value;
         }

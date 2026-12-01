@@ -62,7 +62,7 @@ class Grammar implements GrammarContract
     public function substituteBindingsIntoRawSql(string $sql, array $bindings): string
     {
         $this->result = '';
-        $quotedBindings = array_map(fn ($value) => $this->connection->quote($value), $bindings);
+        $quotedBindings = array_map($this->connection->quote(?), $bindings);
         $inString = false;
         $length = strlen($sql);
 

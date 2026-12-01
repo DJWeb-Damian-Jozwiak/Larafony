@@ -61,7 +61,7 @@ abstract class BaseRelationLoader implements RelationLoaderContract
     {
         array_walk(
             $models,
-            fn (Model $model) => $this->assignRelationToModel($model, $relationName, $asArray ? [] : null)
+            $this->assignRelationToModel(?, $relationName, $asArray ? [] : null)
         );
     }
 

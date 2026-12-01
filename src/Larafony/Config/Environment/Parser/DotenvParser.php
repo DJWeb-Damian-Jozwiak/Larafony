@@ -22,13 +22,13 @@ class DotenvParser implements ParserContract
         $this->lineParser->reset();
 
         $lines = str_replace("\r\n", "\n", $content)
-                |> (static fn (string $content) => explode("\n", $content));
+                |> explode("\n", ?);
 
-        $allParsedLines = array_map(fn (string $line) => $this->lineParser->parse($line), $lines);
+        $allParsedLines = array_map($this->lineParser->parse(?), $lines);
 
         $variables = array_filter($allParsedLines, static fn (ParsedLine $line) => $line->isVariable)
-            |> (static fn (array $lines) => array_map(static fn (ParsedLine $line) => $line->variable, $lines))
-            |> (static fn (array $variables) => array_filter($variables));
+            |> array_map(static fn (ParsedLine $line) => $line->variable, ?)
+            |> array_filter(?);
 
         return new ParserResult(
             variables: $variables,

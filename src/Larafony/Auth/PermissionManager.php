@@ -24,7 +24,7 @@ final readonly class PermissionManager
             return false;
         }
 
-        return array_any($permissions, fn (string $permission) => $this->hasPermission($permission));
+        return array_any($permissions, $this->hasPermission(?));
     }
 
     /**
@@ -36,6 +36,6 @@ final readonly class PermissionManager
             return false;
         }
 
-        return array_all($permissions, fn (string $permission) => $this->hasPermission($permission));
+        return array_all($permissions, $this->hasPermission(?));
     }
 }

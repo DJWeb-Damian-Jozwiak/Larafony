@@ -25,7 +25,7 @@ class InputParser
         $command = array_shift($argv);
 
         $arguments = array_filter($argv, static fn ($arg) => ! str_starts_with($arg, '--'));
-        $options = array_filter($argv, static fn ($arg) => str_starts_with($arg, '--'));
+        $options = array_filter($argv, str_starts_with(?, '--'));
         return new Input($command, $arguments, $options);
     }
 }

@@ -16,7 +16,7 @@ final class Str
      */
     public static function startsWith(string $haystack, array $needle): bool
     {
-        return array_any($needle, static fn ($n) => str_starts_with($haystack, $n));
+        return array_any($needle, str_starts_with($haystack, ?));
     }
 
     /**
@@ -24,7 +24,7 @@ final class Str
      */
     public static function endsWith(string $haystack, array $needle): bool
     {
-        return array_any($needle, static fn ($n) => str_ends_with($haystack, $n));
+        return array_any($needle, str_ends_with($haystack, ?));
     }
 
     /**

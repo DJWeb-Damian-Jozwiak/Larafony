@@ -240,6 +240,6 @@ class ModelQueryBuilder
      */
     protected function hydrateMany(array $results): array
     {
-        return array_map(fn (array $result) => $this->hydrate($result), $results);
+        return array_map($this->hydrate(?), $results);
     }
 }

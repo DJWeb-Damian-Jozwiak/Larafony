@@ -40,7 +40,7 @@ final class ParameterResolver
         $parameters = $reflection->getParameters();
 
         return array_map(
-            fn ($param) => $this->resolveParameter($param, $request),
+            $this->resolveParameter(?, $request),
             $parameters
         );
     }

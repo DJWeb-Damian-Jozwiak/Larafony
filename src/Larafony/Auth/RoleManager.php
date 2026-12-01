@@ -26,7 +26,7 @@ final readonly class RoleManager
             return false;
         }
 
-        return array_any($roles, fn (string $role) => $this->hasRole($role));
+        return array_any($roles, $this->hasRole(?));
     }
 
     /**
@@ -40,6 +40,6 @@ final readonly class RoleManager
             return false;
         }
 
-        return array_all($roles, fn (string $role) => $this->hasRole($role));
+        return array_all($roles, $this->hasRole(?));
     }
 }

@@ -45,9 +45,9 @@ readonly class DailyRotator implements RotatorContract
         $threshold = ClockFactory::now()->modify("-{$this->maxDays} days")->getTimestamp();
 
         $files = new Directory(dirname($logPath))->files
-            |> (fn ($files) => array_filter($files, fn ($file) => $this->isValidLogFile($file)))
-            |> (fn ($files) => array_filter($files, fn ($file) => $this->matchesPattern($pattern, $file)))
-            |> (static fn ($files) => array_filter($files, static fn ($file) => $file->getMTime() < $threshold));
+            |> array_filter(?, $this->isValidLogFile(?))
+            |> array_filter(?, $this->matchesPattern($pattern, ?))
+            |> array_filter(?, static fn ($file) => $file->getMTime() < $threshold);
 
         foreach ($files as $file) {
             unlink($file->getPathname());
