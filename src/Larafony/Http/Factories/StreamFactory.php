@@ -6,6 +6,7 @@ namespace Larafony\Framework\Http\Factories;
 
 use Larafony\Framework\Http\Helpers\Stream\StreamWrapper;
 use Larafony\Framework\Http\Stream;
+use Larafony\Framework\Storage\StreamContext;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
 
@@ -21,7 +22,12 @@ class StreamFactory implements StreamFactoryInterface
 
     public function createStreamFromFile(string $filename, string $mode = 'r'): StreamInterface
     {
-        $resource = fopen($filename, $mode);
+        try {
+            $resource = fopen($filename, $mode, false, StreamContext::throwing());
+        } catch (\StreamException $e) {
+            throw new \RuntimeException("Unable to open {$filename}: {$e->getMessage()}", previous: $e);
+        }
+
         return new Stream(new StreamWrapper($resource));
     }
 

@@ -19,6 +19,10 @@ Larafony 3.0 needs **PHP 8.6** (2.x ran on 8.5): the framework uses partial func
   `Larafony\Framework\Clock\DurationConverter` converts a `Duration` for APIs that count seconds or need a `DateInterval`.
 - **WebSocket engine** (`FiberEngine`) waits for sockets with `Io\Poll` (epoll / kqueue) instead of `select()`: the
   1024-descriptor limit is gone and a handler may close its own connection. `ext-sockets` is still required.
+- **Stream failures are exceptions, not warnings**: `StreamFactory::createStreamFromFile()` throws `RuntimeException`
+  for a file that cannot be opened (as PSR-17 requires), `File::ensureFileExists()` says why the file cannot be read,
+  and `SmtpConnection::write()` throws `TransportError` when the server dropped the connection or took only part of
+  a command - before, such a write failed silently. `Larafony\Framework\Storage\StreamContext` builds the contexts.
 
 ## Inertia.js v3
 

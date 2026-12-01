@@ -30,13 +30,10 @@ class File
 
     public static function ensureFileExists(string $path): void
     {
-        set_error_handler(static function (): bool {
-            return true;
-        });
-        $content = file_get_contents($path);
-        restore_error_handler();
-        if ($content === false) {
-            throw new \RuntimeException("Unable to read file: {$path}");
+        try {
+            file_get_contents($path, false, StreamContext::throwing());
+        } catch (\StreamException $e) {
+            throw new \RuntimeException("Unable to read file: {$path} ({$e->getMessage()})", previous: $e);
         }
     }
 
