@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Database\ORM;
 
 use Larafony\Framework\Core\Support\Str;
+use Larafony\Framework\Database\ORM\Attributes\Guarded;
 use Larafony\Framework\Database\ORM\Casters\AttributeCaster;
 use Larafony\Framework\Database\ORM\Contracts\AttributeCasterContract;
 use Larafony\Framework\Database\ORM\Contracts\PropertyChangesContract;
@@ -13,6 +14,8 @@ use Larafony\Framework\Database\ORM\QueryBuilders\ModelQueryBuilder;
 use Larafony\Framework\Database\ORM\Relations\RelationDecorator;
 use Larafony\Framework\Database\ORM\Relations\RelationFactory;
 use LogicException;
+use ReflectionClass;
+use ReflectionProperty;
 
 abstract class Model implements PropertyChangesContract, \JsonSerializable
 {
@@ -50,6 +53,11 @@ abstract class Model implements PropertyChangesContract, \JsonSerializable
     private EntityManager $entity_manager;
 
     private AttributeCasterContract $attribute_caster;
+
+    /**
+     * @var array<class-string, array{assignable: array<string, true>, fillable: array<string, true>}>
+     */
+    private static array $properties = [];
 
     final public function __construct()
     {
@@ -114,14 +122,33 @@ abstract class Model implements PropertyChangesContract, \JsonSerializable
     }
 
     /**
+     * Mass assignment - safe for request data.
+     *
+     * Only public properties declared by the entity are set. The primary key, the model internals (table name,
+     * key name, ...) and properties marked #[Guarded] are skipped, like unknown keys.
+     *
      * @param array<string, mixed> $attributes
      *
      * @return $this
      */
     public function fill(array $attributes): static
     {
+        return $this->forceFill(array_intersect_key($attributes, $this->fillable()));
+    }
+
+    /**
+     * Assignment without mass assignment protection - for trusted data only (database rows, application code).
+     *
+     * @param array<string, mixed> $attributes
+     *
+     * @return $this
+     */
+    public function forceFill(array $attributes): static
+    {
+        $assignable = self::properties()['assignable'];
+
         foreach ($attributes as $key => $value) {
-            if (! property_exists($this, $key)) {
+            if (! isset($assignable[$key])) {
                 continue;
             }
             $value = $this->attribute_caster->cast($value, $key, $this);
@@ -160,5 +187,57 @@ abstract class Model implements PropertyChangesContract, \JsonSerializable
     public static function getTable(): string
     {
         return new static()->table;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function fillable(): array
+    {
+        $fillable = self::properties()['fillable'];
+        unset($fillable[$this->primary_key_name]);
+
+        return $fillable;
+    }
+
+    /**
+     * Property names of the entity: everything forceFill() may set, and the subset open to fill()
+     *
+     * @return array{assignable: array<string, true>, fillable: array<string, true>}
+     */
+    private static function properties(): array
+    {
+        return self::$properties[static::class] ??= self::discoverProperties();
+    }
+
+    /**
+     * @return array{assignable: array<string, true>, fillable: array<string, true>}
+     */
+    private static function discoverProperties(): array
+    {
+        $properties = ['assignable' => [], 'fillable' => []];
+        // Matched by name: an entity may redeclare e.g. $primary_key_name to configure it
+        $internals = array_column(new ReflectionClass(self::class)->getProperties(), 'name', 'name');
+
+        foreach (new ReflectionClass(static::class)->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->isStatic()) {
+                continue;
+            }
+
+            $internal = isset($internals[$property->name]);
+
+            // Of the model's own properties only the id comes from the database; the rest is configuration
+            if ($internal && $property->name !== 'id') {
+                continue;
+            }
+
+            $properties['assignable'][$property->name] = true;
+
+            if (! $internal && $property->getAttributes(Guarded::class) === []) {
+                $properties['fillable'][$property->name] = true;
+            }
+        }
+
+        return $properties;
     }
 }

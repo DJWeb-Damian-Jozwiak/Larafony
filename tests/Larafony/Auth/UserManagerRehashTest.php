@@ -62,7 +62,7 @@ class UserManagerRehashTest extends TestCase
 
     private function user(string $hash, int $isActive = 1): User
     {
-        return new User()->fill(['id' => 5, 'password' => $hash, 'is_active' => $isActive]);
+        return new User()->forceFill(['id' => 5, 'password' => $hash, 'is_active' => $isActive]);
     }
 
     public function testSuccessfulLoginUpgradesBcryptHash(): void

@@ -90,7 +90,8 @@ class UserManager
 
         if ($remember) {
             $token = bin2hex(random_bytes(32));
-            $user->fill(['remember_token' => $token])->save();
+            $user->remember_token = $token;
+            $user->save();
 
             $this->cookies->set(
                 self::REMEMBER_TOKEN_COOKIE,
@@ -105,7 +106,10 @@ class UserManager
 
     public function logout(): void
     {
-        $this->user?->fill(['remember_token' => null])->save();
+        if ($this->user !== null) {
+            $this->user->remember_token = null;
+            $this->user->save();
+        }
 
         $this->user = null;
         $this->session->remove(self::SESSION_KEY);

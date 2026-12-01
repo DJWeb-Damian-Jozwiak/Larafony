@@ -164,7 +164,7 @@ class CastBackTest extends TestCase
 
     public function testUserDatesRoundTrip(): void
     {
-        $user = new User()->fill([
+        $user = new User()->forceFill([
             'last_login_at' => '2026-09-27 14:30:00',
             'created_at' => '2026-01-02 03:04:05',
             'updated_at' => '2026-02-03 04:05:06',

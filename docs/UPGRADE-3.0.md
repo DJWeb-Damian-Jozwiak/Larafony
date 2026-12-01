@@ -273,7 +273,7 @@ values were converted for the database by `PropertyObserver::toString()` alone. 
   `Status::Active` was stored as `"active"` (with quotes) and `Status::from()` could not read it back.
 - **`ArrayCaster::toArray()` tries JSON first.** It split any value containing a comma, so JSON objects with more
   than one key (`{"user_id":5,"ip":"…"}`) became garbage; plain `a,b,c` lists still work.
-- **`fill()` accepts already cast values.** `fill()` serves database rows and application code alike; an array or
+- **`fill()` accepts already cast values.** `fill()` / `forceFill()` serve application code and database rows; an array or
   object that already has the property's type (array, `Clock`, `Instant`, enum, …) is no longer passed to the cast
   callback (`#[ArrayCaster]` would get an array, `Status::from()` an enum).
 - **`DatabaseLog` uses `#[ArrayCaster]`** for `context` and `metadata`. Its `$casts` array was never read, so a log
@@ -310,3 +310,23 @@ the connection emulated prepares, which also allowed stacked queries. `->orderBy
   return several statements (add / modify / drop); `Schema::execute()` runs them one at a time. **BC break:** a
   hand-written SQL string with several `;`-separated statements is rejected - execute each statement separately.
 - `DatabaseInfo::getTable()` validates the table name it puts into `DESCRIBE`.
+
+## ORM: mass assignment protection
+
+`Model::fill()` set every property that exists on the object, so `new User()->fill($request->body)` let the request
+choose the row to overwrite (`id`), the table (`table`), the key (`primary_key_name`) and flags like `is_active`.
+
+- **`fill()` is for untrusted data.** It sets only public properties declared by the entity. It skips - silently, like
+  unknown keys - the primary key, the model's own properties (`table`, `primary_key_name`, `use_uuid`, ...),
+  non-public properties and properties marked with the new **`#[Guarded]`** attribute:
+
+  ```php
+  #[Guarded]
+  public bool $is_admin { get => $this->is_admin; set { $this->is_admin = $value; $this->markPropertyAsChanged('is_admin'); } }
+  ```
+
+- **`forceFill()` is for trusted data** (database rows, seeders, application code): it also sets the primary key and
+  guarded properties, never the model internals. Hydration (`ModelQueryBuilder`, relations) uses it.
+- **`User` guards its account state:** `is_active`, `remember_token`, `password_reset_token`,
+  `password_reset_expires`, `email_verified_at`, `last_login_at`. **BC break:** code that passed these (or `id`) to
+  `fill()` must assign them directly (`$user->is_active = 1`) or call `forceFill()`.

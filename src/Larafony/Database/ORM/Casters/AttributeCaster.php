@@ -28,7 +28,7 @@ class AttributeCaster implements AttributeCasterContract
 
         $cast_attribute = $this->castAttribute($model, $property_name);
 
-        // fill() is used for database rows and for PHP values alike - an array or object that already has
+        // forceFill() is used for database rows and for PHP values alike - an array or object that already has
         // the property's type (array, Clock, Instant, enum, ...) needs no casting
         if ($cast_attribute === null || $this->isAlreadyCast($value, $model, $property_name)) {
             return $value;

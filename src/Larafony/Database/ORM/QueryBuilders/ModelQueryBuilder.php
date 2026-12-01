@@ -230,7 +230,7 @@ class ModelQueryBuilder
      */
     protected function hydrate(array $attributes): Model
     {
-        return (clone $this->model)->fill($attributes);
+        return (clone $this->model)->forceFill($attributes);
     }
 
     /**

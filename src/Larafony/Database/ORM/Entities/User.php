@@ -9,6 +9,7 @@ use Larafony\Framework\Clock\ClockFactory;
 use Larafony\Framework\Clock\Contracts\Clock;
 use Larafony\Framework\Database\ORM\Attributes\BelongsToMany;
 use Larafony\Framework\Database\ORM\Attributes\CastUsing;
+use Larafony\Framework\Database\ORM\Attributes\Guarded;
 use Larafony\Framework\Database\ORM\Model;
 
 class User extends Model
@@ -40,6 +41,7 @@ class User extends Model
             $this->markPropertyAsChanged('password');
         }
     }
+    #[Guarded]
     public ?string $remember_token {
         get => $this->remember_token;
         set {
@@ -47,6 +49,7 @@ class User extends Model
             $this->markPropertyAsChanged('remember_token');
         }
     }
+    #[Guarded]
     public ?string $password_reset_token {
         get => $this->password_reset_token;
         set {
@@ -54,6 +57,7 @@ class User extends Model
             $this->markPropertyAsChanged('password_reset_token');
         }
     }
+    #[Guarded]
     public ?Clock $password_reset_expires {
         get => $this->password_reset_expires;
         set {
@@ -61,6 +65,7 @@ class User extends Model
             $this->markPropertyAsChanged('password_reset_expires');
         }
     }
+    #[Guarded]
     public ?Clock $email_verified_at {
         get => $this->email_verified_at;
         set {
@@ -68,6 +73,7 @@ class User extends Model
             $this->markPropertyAsChanged('email_verified_at');
         }
     }
+    #[Guarded]
     public int $is_active {
         get => $this->is_active;
         set {
@@ -75,6 +81,7 @@ class User extends Model
             $this->markPropertyAsChanged('is_active');
         }
     }
+    #[Guarded]
     #[CastUsing(ClockFactory::parse(...), ClockFactory::toDatetimeString(...))]
     public ?Clock $last_login_at {
         get => $this->last_login_at;

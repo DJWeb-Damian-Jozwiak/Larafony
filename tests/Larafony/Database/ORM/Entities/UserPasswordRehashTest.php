@@ -48,7 +48,7 @@ class UserPasswordRehashTest extends TestCase
     private function user(string $hash): User
     {
         // hydrated like a row loaded from the database
-        return new User()->fill(['id' => 5, 'email' => 'ann@example.com', 'password' => $hash]);
+        return new User()->forceFill(['id' => 5, 'email' => 'ann@example.com', 'password' => $hash]);
     }
 
     /**
