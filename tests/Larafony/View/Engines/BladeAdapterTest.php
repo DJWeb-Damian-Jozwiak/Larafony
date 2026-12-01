@@ -47,6 +47,40 @@ class BladeAdapterTest extends TestCase
         file_put_contents($this->tempDir . '/' . $name, $content);
     }
 
+    public function testViewDataCannotReplaceTheIncludedFile(): void
+    {
+        file_put_contents($this->tempDir . '/hello.blade.php', 'Hello {{ $name }}');
+        $other = $this->tempDir . '/other.php';
+        file_put_contents($other, '<?php echo "INCLUDED-OTHER-FILE";');
+
+        $output = $this->adapter->render('hello', [
+            'name' => 'Ann',
+            'cached_file' => $other,
+            'data' => ['name' => 'overwritten'],
+            'render' => 'x',
+            '__path' => $other,
+            '__data' => ['name' => 'overwritten'],
+            'this' => 'x',
+        ]);
+
+        $this->assertSame('Hello Ann', $output);
+    }
+
+    public function testFailingTemplateDoesNotLeaveAnOpenOutputBuffer(): void
+    {
+        file_put_contents($this->tempDir . '/broken.blade.php', 'before <?php throw new \RuntimeException("boom"); ?>');
+        $level = ob_get_level();
+
+        try {
+            $this->adapter->render('broken', []);
+            $this->fail('The template exception was swallowed');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+
+        $this->assertSame($level, ob_get_level());
+    }
+
     public function testImplementsRendererContract(): void
     {
         $this->assertInstanceOf(RendererContract::class, $this->adapter);

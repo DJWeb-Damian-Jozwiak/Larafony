@@ -215,13 +215,24 @@ class BladeAdapter extends BaseAdapter implements RendererContract
      */
     private function evaluateTemplate(string $cached_file, array $data): string
     {
-        extract($data);
+        // View data often carries request input. The template runs in its own scope, and EXTR_SKIP keeps the two
+        // variables of that scope intact - no key of the data can replace the file that gets included.
+        unset($data['this']);
+        $render = function (string $__path, array $__data): void {
+            extract($__data, EXTR_SKIP);
+            // Use include (not include_once) to allow multiple instances of the same component
+            // template to be rendered within a single request (e.g., multiple <x-status-badge> components)
+            include $__path;
+        };
+
         ob_start();
-        // Use include (not include_once) to allow multiple instances of the same component
-        // template to be rendered within a single request (e.g., multiple <x-status-badge> components)
-        include $cached_file;
-        /** @var string $buffer */
-        $buffer = ob_get_clean();
-        return $buffer;
+        try {
+            $render($cached_file, $data);
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        return (string) ob_get_clean();
     }
 }

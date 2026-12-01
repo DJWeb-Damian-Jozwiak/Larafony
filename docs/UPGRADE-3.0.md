@@ -422,3 +422,10 @@ all columns (the primary key included), so two requests editing different fields
   hand (`new Post()->forceFill($row)->syncOriginal()`). Without it a hand-built model with an id still writes
   everything it holds, as before.
 
+## Blade: view data cannot replace the included template
+
+`BladeAdapter` extracted the view data into the scope that held the path of the compiled template, so a data key
+named `cached_file` (for example from `$this->render('search', $request->getQueryParams())`) made it include any PHP
+file. Templates are now evaluated in their own scope, whose variables the data cannot overwrite; `$this` keeps
+working, a `this` key in the data is ignored. An exception thrown by a template no longer leaves an output buffer open.
+
