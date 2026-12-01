@@ -109,7 +109,7 @@ public function push(JobContract $job): string
 - **ORM-based**: Uses `JobEntity` model instead of raw SQL queries
 - **Clock Integration**: Stores `Clock` objects directly in `available_at` and `created_at` fields
 - **UUID Support**: Job entity has `use_uuid = true`, generating UUIDs instead of auto-increment IDs
-- **Type Safety**: Uses `OrderDirection` enum for sorting instead of string literals
+- **Type Safety**: Uses PHP's built-in `SortDirection` enum for sorting instead of string literals
 - **Delayed Jobs**: `later()` method creates `FrozenClock` instance for delayed execution
 
 **Querying Available Jobs:**
@@ -120,7 +120,7 @@ public function pop(): ?JobContract
     $jobEntity = JobEntity::query()
         ->where('available_at', '<=', ClockFactory::now())
         ->where('reserved_at', '=', null)
-        ->orderBy('available_at', OrderDirection::ASC)
+        ->orderBy('available_at', SortDirection::Ascending)
         ->first();
 
     if ($jobEntity === null) {

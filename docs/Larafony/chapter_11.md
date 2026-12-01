@@ -45,7 +45,7 @@ The Grammar uses specialized builders following **Single Responsibility Principl
 
 - **QueryType** - Enum defining query types: SELECT, INSERT, UPDATE, DELETE (src/Larafony/Database/Base/Query/Enums/QueryType.php)
 - **JoinType** - Enum for JOIN types: INNER, LEFT, RIGHT (src/Larafony/Database/Base/Query/Enums/JoinType.php)
-- **OrderDirection** - Enum for sort order: ASC, DESC (src/Larafony/Database/Base/Query/Enums/OrderDirection.php)
+- **SortDirection** - PHP 8.6 built-in enum for sort order: `Ascending`, `Descending` (replaced the framework's own `OrderDirection`)
 - **QueryBuilderContract** - Interface defining the fluent API (src/Larafony/Database/Base/Query/Contracts/QueryBuilderContract.php)
 - **GrammarContract** - Interface for SQL compilation (src/Larafony/Database/Base/Query/Contracts/GrammarContract.php)
 - **ClauseContract** - Interface for query clauses (src/Larafony/Database/Base/Query/Contracts/ClauseContract.php)
@@ -156,12 +156,11 @@ $results = $db->table('users')
 ```php
 <?php
 
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 
 // ORDER BY
 $users = $db->table('users')
-    ->orderBy('created_at', OrderDirection::DESC)
-    ->orderBy('name', OrderDirection::ASC)
+    ->orderBy('created_at', SortDirection::Descending)
+    ->orderBy('name', SortDirection::Ascending)
     ->get();
 
 // Convenience methods
@@ -224,7 +223,7 @@ $results = $db->table('users')
               ->orWhere('users.verified', '=', true);
     }, 'and')
     ->whereNotNull('users.email_verified_at')
-    ->orderBy('order_count', OrderDirection::DESC)
+    ->orderBy('order_count', SortDirection::Descending)
     ->limit(10)
     ->offset(20)
     ->get();
@@ -272,7 +271,7 @@ $rawSql = $db->table('users')
 - **QueryDefinition as State Container**: Separates query state from builder logic, making the query immutable and easier to test. Similar to how TableDefinition works in the Schema Builder.
 - **Strategy Pattern for WHERE Clauses**: Each WHERE type (basic, in, null, between, like, nested) is a separate class implementing a common interface. This follows SOLID principles more strictly than Laravel's approach of storing WHERE conditions as arrays.
 - **Specialized Grammar Builders**: Instead of one large Grammar class, Larafony splits SQL compilation into SelectBuilder, InsertBuilder, UpdateBuilder, and DeleteBuilder - each handling one query type.
-- **PHP 8.5 Enums**: Uses native enums (QueryType, JoinType, OrderDirection) for type safety instead of string constants.
+- **PHP 8.5 Enums**: Uses native enums (QueryType, JoinType and PHP's built-in SortDirection) for type safety instead of string constants.
 - **Educational Focus**: Code is written to teach design patterns and SOLID principles, making architecture decisions explicit rather than optimized for performance.
 
 **Laravel's Approach:**

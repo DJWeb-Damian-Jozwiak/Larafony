@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Larafony\Framework\Tests\Database\ORM\QueryBuilders;
 
 use Larafony\Framework\Database\Base\Query\Enums\JoinType;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\Base\Query\QueryBuilder;
 use Larafony\Framework\Database\DatabaseManager;
 use Larafony\Framework\Database\ORM\DB;
@@ -13,6 +12,7 @@ use Larafony\Framework\Database\ORM\Model;
 use Larafony\Framework\Database\ORM\QueryBuilders\ModelQueryBuilder;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use SortDirection;
 
 class ModelQueryBuilderTest extends TestCase
 {
@@ -193,9 +193,9 @@ class ModelQueryBuilderTest extends TestCase
 
         $mockBuilder->expects($this->once())
             ->method('orderBy')
-            ->with('created_at', OrderDirection::DESC);
+            ->with('created_at', SortDirection::Descending);
 
-        $queryBuilder->orderBy('created_at', OrderDirection::DESC);
+        $queryBuilder->orderBy('created_at', SortDirection::Descending);
     }
 
     public function testLatestCallsUnderlyingBuilder(): void

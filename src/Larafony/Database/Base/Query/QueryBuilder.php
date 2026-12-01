@@ -9,7 +9,7 @@ use Larafony\Framework\Database\Base\Contracts\ConnectionContract;
 use Larafony\Framework\Database\Base\Query\Contracts\GrammarContract;
 use Larafony\Framework\Database\Base\Query\Contracts\QueryBuilderContract;
 use Larafony\Framework\Database\Base\Query\Enums\JoinType;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
+use SortDirection;
 
 /**
  * Base Query Builder - provides fluent API
@@ -87,7 +87,7 @@ abstract class QueryBuilder implements QueryBuilderContract
         ?string $second = null,
     ): static;
 
-    abstract public function orderBy(string $column, OrderDirection $direction = OrderDirection::ASC): static;
+    abstract public function orderBy(string $column, SortDirection $direction = SortDirection::Ascending): static;
 
     abstract public function latest(string $column = 'created_at'): static;
 

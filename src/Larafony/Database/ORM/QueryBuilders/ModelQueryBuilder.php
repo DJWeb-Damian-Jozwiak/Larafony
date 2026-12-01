@@ -6,11 +6,11 @@ namespace Larafony\Framework\Database\ORM\QueryBuilders;
 
 use Closure;
 use Larafony\Framework\Database\Base\Query\Enums\JoinType;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\Base\Query\QueryBuilder;
 use Larafony\Framework\Database\ORM\DB;
 use Larafony\Framework\Database\ORM\EagerLoading\EagerRelationsLoader;
 use Larafony\Framework\Database\ORM\Model;
+use SortDirection;
 
 class ModelQueryBuilder
 {
@@ -120,7 +120,7 @@ class ModelQueryBuilder
         return $this;
     }
 
-    public function orderBy(string $column, OrderDirection $direction = OrderDirection::ASC): static
+    public function orderBy(string $column, SortDirection $direction = SortDirection::Ascending): static
     {
         $this->builder->orderBy($column, $direction);
         return $this;

@@ -6,7 +6,7 @@ namespace Larafony\Framework\Database\Base\Query\Contracts;
 
 use Closure;
 use Larafony\Framework\Database\Base\Query\Enums\JoinType;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
+use SortDirection;
 
 /**
  * Query Builder Contract - fluent interface for building queries
@@ -73,7 +73,7 @@ interface QueryBuilderContract
         ?string $second = null,
     ): static;
 
-    public function orderBy(string $column, OrderDirection $direction = OrderDirection::ASC): static;
+    public function orderBy(string $column, SortDirection $direction = SortDirection::Ascending): static;
 
     public function latest(string $column = 'created_at'): static;
 

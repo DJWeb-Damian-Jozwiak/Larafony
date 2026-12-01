@@ -6,17 +6,17 @@ use DateTime;
 use DateTimeImmutable;
 use Larafony\Framework\Clock\ClockFactory;
 use Larafony\Framework\Database\Base\Query\Contracts\QueryBuilderContract;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\Base\Query\QueryBuilder;
 use Larafony\Framework\Database\DatabaseManager;
 use Larafony\Framework\Database\ORM\DB;
 use Larafony\Framework\Database\ORM\Entities\Job as JobEntity;
 use Larafony\Framework\Scheduler\Contracts\JobContract;
 use Larafony\Framework\Scheduler\Queue\DatabaseQueue;
-use Larafony\Framework\Tests\TestCase;
 use Larafony\Framework\Tests\Helpers\TestJob;
+use Larafony\Framework\Tests\TestCase;
 use Larafony\Framework\Web\Application;
 use PHPUnit\Framework\MockObject\MockObject;
+use SortDirection;
 
 class DatabaseQueueTest extends TestCase
 {
@@ -156,7 +156,7 @@ class DatabaseQueueTest extends TestCase
 
         $queryBuilder->expects($this->once())
             ->method('orderBy')
-            ->with('available_at', OrderDirection::ASC)
+            ->with('available_at', SortDirection::Ascending)
             ->willReturnSelf();
 
         $queryBuilder->expects($this->once())
@@ -197,7 +197,7 @@ class DatabaseQueueTest extends TestCase
 
         $queryBuilder->expects($this->once())
             ->method('orderBy')
-            ->with('available_at', OrderDirection::ASC)
+            ->with('available_at', SortDirection::Ascending)
             ->willReturnSelf();
 
         $queryBuilder->expects($this->once())

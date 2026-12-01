@@ -6,9 +6,9 @@ namespace Larafony\Framework\Scheduler;
 
 use Larafony\Framework\Clock\ClockFactory;
 use Larafony\Framework\Core\Support\Str;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\ORM\Entities\FailedJob;
 use Larafony\Framework\Scheduler\Contracts\JobContract;
+use SortDirection;
 
 class FailedJobRepository
 {
@@ -34,7 +34,7 @@ class FailedJobRepository
      */
     public function all(): array
     {
-        return FailedJob::query()->orderBy('failed_at', OrderDirection::DESC)->get();
+        return FailedJob::query()->orderBy('failed_at', SortDirection::Descending)->get();
     }
 
     /**

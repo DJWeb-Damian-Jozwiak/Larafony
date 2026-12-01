@@ -10,6 +10,23 @@ Larafony 3.0 needs **PHP 8.6** (2.x ran on 8.5): the framework uses partial func
 - a custom `SessionHandlerInterface` implementation without `create_sid()` and `validateId()` raises a warning
   (both become mandatory in PHP 9.0) - Larafony's file and database handlers implement them.
 
+### `OrderDirection` is replaced by PHP's `SortDirection` (BC break)
+
+`Larafony\Framework\Database\Base\Query\Enums\OrderDirection` is removed; `orderBy()` takes the enum built into PHP 8.6:
+
+```php
+// before
+use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
+
+$query->orderBy('created_at', OrderDirection::DESC);
+
+// after - SortDirection lives in the global namespace
+$query->orderBy('created_at', \SortDirection::Descending);
+```
+
+`OrderDirection::ASC` becomes `SortDirection::Ascending`, `OrderDirection::DESC` becomes `SortDirection::Descending`.
+`latest()` and `oldest()` are unchanged.
+
 ### New on PHP 8.6 (no changes required)
 
 - **`Time\Duration`** is accepted wherever a number of seconds or a `DateInterval` was: `Cache::put()` / `remember()` /

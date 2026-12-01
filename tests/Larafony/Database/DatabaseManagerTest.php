@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Larafony\Framework\Tests\Database;
 
 use Larafony\Framework\Database\Base\Contracts\ConnectionContract;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\DatabaseManager;
 use Larafony\Framework\Database\Drivers\MySQL\QueryBuilder;
 use PHPUnit\Framework\TestCase;
+use SortDirection;
 
 class DatabaseManagerTest extends TestCase
 {
@@ -123,7 +123,7 @@ class DatabaseManagerTest extends TestCase
                 $q->where('users.age', '>', 18)
                   ->orWhere('users.verified', '=', 1);
             }, 'and')
-            ->orderBy('users.created_at', OrderDirection::DESC)
+            ->orderBy('users.created_at', SortDirection::Descending)
             ->limit(10)
             ->offset(20)
             ->toSql();

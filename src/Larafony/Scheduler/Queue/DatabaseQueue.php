@@ -6,10 +6,10 @@ namespace Larafony\Framework\Scheduler\Queue;
 
 use Larafony\Framework\Clock\ClockFactory;
 use Larafony\Framework\Clock\FrozenClock;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\ORM\Entities\Job as JobEntity;
 use Larafony\Framework\Scheduler\Contracts\JobContract;
 use Larafony\Framework\Scheduler\Contracts\QueueContract;
+use SortDirection;
 
 class DatabaseQueue implements QueueContract
 {
@@ -66,7 +66,7 @@ class DatabaseQueue implements QueueContract
         $jobEntity = JobEntity::query()
             ->where('available_at', '<=', ClockFactory::now())
             ->where('reserved_at', '=', null)
-            ->orderBy('available_at', OrderDirection::ASC)
+            ->orderBy('available_at', SortDirection::Ascending)
             ->first();
 
         if ($jobEntity === null) {

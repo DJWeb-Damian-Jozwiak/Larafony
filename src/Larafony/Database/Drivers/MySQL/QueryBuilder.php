@@ -7,7 +7,6 @@ namespace Larafony\Framework\Database\Drivers\MySQL;
 use Closure;
 use Larafony\Framework\Database\Base\Contracts\ConnectionContract;
 use Larafony\Framework\Database\Base\Query\Enums\JoinType;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\Base\Query\Enums\QueryType;
 use Larafony\Framework\Database\Base\Query\QueryDefinition;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\JoinClause;
@@ -21,6 +20,7 @@ use Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where\WhereNested;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where\WhereNull;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
+use SortDirection;
 
 /**
  * MySQL Query Builder - fluent API for building SQL queries
@@ -157,7 +157,7 @@ class QueryBuilder extends \Larafony\Framework\Database\Base\Query\QueryBuilder
         return $this->join($table, $first, $operator, $second, JoinType::RIGHT);
     }
 
-    public function orderBy(string $column, OrderDirection $direction = OrderDirection::ASC): static
+    public function orderBy(string $column, SortDirection $direction = SortDirection::Ascending): static
     {
         $this->query->orders[] = new OrderByClause($column, $direction);
         return $this;
@@ -165,12 +165,12 @@ class QueryBuilder extends \Larafony\Framework\Database\Base\Query\QueryBuilder
 
     public function latest(string $column = 'created_at'): static
     {
-        return $this->orderBy($column, OrderDirection::DESC);
+        return $this->orderBy($column, SortDirection::Descending);
     }
 
     public function oldest(string $column = 'created_at'): static
     {
-        return $this->orderBy($column, OrderDirection::ASC);
+        return $this->orderBy($column, SortDirection::Ascending);
     }
 
     public function limit(int $value): static

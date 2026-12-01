@@ -201,7 +201,7 @@ $roleRelation->sync([1, 3, 4]); // Removes all, then adds [1, 3, 4]
 $users = User::query()
     ->where('email', 'like', '%@example.com')
     ->where('created_at', '>', '2025-01-01')
-    ->orderBy('name', OrderDirection::ASC)
+    ->orderBy('name', SortDirection::Ascending)
     ->limit(10)
     ->get(); // Returns array of User instances
 
@@ -219,7 +219,7 @@ $count = User::query()
 $posts = Post::query()
     ->join('users', 'posts.user_id', '=', 'users.id')
     ->where('users.status', '=', 'active')
-    ->orderBy('posts.created_at', OrderDirection::DESC)
+    ->orderBy('posts.created_at', SortDirection::Descending)
     ->get();
 ```
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\Database\Base\Query\Clauses;
 
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
+use SortDirection;
 
 /**
  * ORDER BY clause definition - no bindings needed
@@ -14,7 +14,7 @@ abstract class OrderByClause
 {
     public function __construct(
         public readonly string $column,
-        public readonly OrderDirection $direction = OrderDirection::ASC
+        public readonly SortDirection $direction = SortDirection::Ascending
     ) {
     }
 

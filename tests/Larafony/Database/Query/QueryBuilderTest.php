@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Larafony\Framework\Tests\Database\Query;
 
 use Larafony\Framework\Database\Base\Contracts\ConnectionContract;
-use Larafony\Framework\Database\Base\Query\Enums\OrderDirection;
 use Larafony\Framework\Database\Drivers\MySQL\QueryBuilder;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use SortDirection;
 
 class QueryBuilderTest extends TestCase
 {
@@ -160,7 +160,7 @@ class QueryBuilderTest extends TestCase
         $sql = $this->builder
             ->table('users')
             ->select(['*'])
-            ->orderBy('created_at', OrderDirection::DESC)
+            ->orderBy('created_at', SortDirection::Descending)
             ->toSql();
 
         $this->assertSame('SELECT * FROM users ORDER BY `created_at` DESC', $sql);
@@ -202,7 +202,7 @@ class QueryBuilderTest extends TestCase
                     ->orWhere('users.verified', '=', true);
             }, 'and')
             ->whereNotNull('users.email_verified_at')
-            ->orderBy('users.created_at', OrderDirection::DESC)
+            ->orderBy('users.created_at', SortDirection::Descending)
             ->limit(10)
             ->offset(20);
 
@@ -365,8 +365,8 @@ class QueryBuilderTest extends TestCase
         $sql = $this->builder
             ->table('users')
             ->select(['*'])
-            ->orderBy('name', OrderDirection::ASC)
-            ->orderBy('created_at', OrderDirection::DESC)
+            ->orderBy('name', SortDirection::Ascending)
+            ->orderBy('created_at', SortDirection::Descending)
             ->toSql();
 
         $this->assertSame('SELECT * FROM users ORDER BY `name` ASC, `created_at` DESC', $sql);
