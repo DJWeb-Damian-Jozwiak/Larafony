@@ -62,7 +62,10 @@ class McpControllerTest extends TestCase
         $config->method('get')->willReturnCallback(static fn (string $key, mixed $default = null) => match ($key) {
             'mcp.name' => 'Larafony Test',
             'mcp.discovery.path' => $srcPath,
-            'mcp.discovery.dirs' => ['Tools'],
+            'mcp.discovery.dirs' => $mcpHttp['dirs'] ?? ['Tools'],
+            'mcp.discovery.exclude' => $mcpHttp['exclude'] ?? $default,
+            'mcp.discovery.cache' => $mcpHttp['cache'] ?? $default,
+            'app.debug' => $mcpHttp['debug'] ?? $default,
             'mcp.http.allowed_hosts' => $mcpHttp['allowed_hosts'] ?? $default,
             'mcp.http.allowed_origins' => $mcpHttp['allowed_origins'] ?? $default,
             'mcp.http.token' => array_key_exists('token', $mcpHttp) ? $mcpHttp['token'] : 'test-token',
@@ -257,5 +260,59 @@ class McpControllerTest extends TestCase
         ], 'localhost', ['Authorization' => null]);
 
         $this->assertSame(200, $response->getStatusCode());
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function listedTools(): array
+    {
+        $this->sessionId = null;
+        $this->initialize();
+        $this->post(['jsonrpc' => '2.0', 'method' => 'notifications/initialized']);
+        $tools = $this->json($this->post(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list']));
+
+        return array_column($tools['result']['tools'] ?? [], 'name');
+    }
+
+    public function testExcludedDirectoriesAreNotDiscovered(): void
+    {
+        $this->configure(['dirs' => ['.']]);
+        $this->assertContains('get_current_time', $this->listedTools());
+
+        $this->configure(['dirs' => ['.'], 'exclude' => ['Tools']]);
+        $this->assertNotContains('get_current_time', $this->listedTools());
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function discoveryCache(array $config, bool $used): void
+    {
+        $cache = $this->createMock(\Psr\SimpleCache\CacheInterface::class);
+        $cache->expects($used ? $this->atLeastOnce() : $this->never())->method('get')->willReturn(null);
+        $cache->expects($used ? $this->atLeastOnce() : $this->never())->method('set')->willReturn(true);
+        $this->container->set(
+            McpServerFactoryContract::class,
+            new McpServerFactory($this->container, discoveryCache: $cache, sessionStore: new InMemorySessionStore())
+        );
+        $this->configure($config);
+
+        $this->assertContains('get_current_time', $this->listedTools());
+    }
+
+    public function testDiscoveryCacheIsUsedOutsideDebugMode(): void
+    {
+        $this->discoveryCache(['debug' => false], used: true);
+    }
+
+    public function testDiscoveryCacheIsSkippedInDebugMode(): void
+    {
+        $this->discoveryCache(['debug' => true], used: false);
+    }
+
+    public function testDiscoveryCacheCanBeForcedInDebugMode(): void
+    {
+        $this->discoveryCache(['debug' => true, 'cache' => true], used: true);
     }
 }

@@ -19,6 +19,8 @@ use Mcp\Server\Transport\StdioTransport;
  * - instructions: Instructions for AI model
  * - discovery.path: Path for automatic tool/resource discovery
  * - discovery.dirs: Directories to scan (default: ['src'])
+ * - discovery.exclude: Directory names to skip (default: vendor, node_modules, storage, tests)
+ * - discovery.cache: Cache discovery results (default: on, off in debug mode)
  */
 #[AsCommand(name: 'mcp:start')]
 class McpStartCommand extends Command
@@ -46,6 +48,11 @@ class McpStartCommand extends Command
             version: $version,
             instructions: $instructions,
             discoveryPath: $discoveryPath,
+            discoveryDirs: array_values(array_filter((array) $config->get('mcp.discovery.dirs', ['src']), is_string(...))),
+            discoveryExcludeDirs: array_values(array_filter(
+                (array) $config->get('mcp.discovery.exclude', McpServerFactoryContract::DEFAULT_EXCLUDED_DIRS),
+                is_string(...)
+            )),
         );
 
         $transport = new StdioTransport();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\MCP;
 
 use Larafony\Framework\Cache\Cache;
+use Larafony\Framework\Config\Contracts\ConfigContract;
 use Larafony\Framework\Container\Contracts\ContainerContract;
 use Larafony\Framework\MCP\Contracts\McpServerFactoryContract;
 use Larafony\Framework\MCP\SimpleCache\SimpleCacheAdapter;
@@ -34,13 +35,15 @@ final class McpServerFactory implements McpServerFactoryContract
 
     /**
      * @param string[] $discoveryDirs
+     * @param string[] $discoveryExcludeDirs
      */
     public function create(
         string $name,
         string $version,
         ?string $instructions = null,
         ?string $discoveryPath = null,
-        array $discoveryDirs = ['src', '.'],
+        array $discoveryDirs = ['src'],
+        array $discoveryExcludeDirs = self::DEFAULT_EXCLUDED_DIRS,
     ): Server {
         $builder = Server::builder()
             ->setServerInfo($name, $version)
@@ -59,6 +62,7 @@ final class McpServerFactory implements McpServerFactoryContract
             $builder->setDiscovery(
                 basePath: $discoveryPath,
                 scanDirs: $discoveryDirs,
+                excludeDirs: $discoveryExcludeDirs,
                 cache: $this->resolveDiscoveryCache(),
             );
         }
@@ -72,6 +76,10 @@ final class McpServerFactory implements McpServerFactoryContract
 
     private function resolveDiscoveryCache(): ?CacheInterface
     {
+        if (! $this->discoveryCacheEnabled()) {
+            return null;
+        }
+
         if ($this->discoveryCache !== null) {
             return $this->discoveryCache;
         }
@@ -81,5 +89,20 @@ final class McpServerFactory implements McpServerFactoryContract
         }
 
         return null;
+    }
+
+    /**
+     * Cached discovery results are never invalidated, so in debug mode every request scans the sources again:
+     * a new tool shows up without clearing the cache. `mcp.discovery.cache` overrides the default either way.
+     */
+    private function discoveryCacheEnabled(): bool
+    {
+        if (! $this->container->has(ConfigContract::class)) {
+            return true;
+        }
+
+        $config = $this->container->get(ConfigContract::class);
+
+        return (bool) $config->get('mcp.discovery.cache', ! $config->get('app.debug', false));
     }
 }

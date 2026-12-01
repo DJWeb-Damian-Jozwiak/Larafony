@@ -199,6 +199,20 @@ configuration). CORS preflight (`OPTIONS`) requests pass without it. The stdio t
   from `mcp.http.allowed_origins` / `mcp.http.allowed_hosts`.
 - `mcp:start` writes its startup messages to stderr: in the stdio transport stdout may only carry MCP messages.
 
+#### Discovery scans `src` only (BC break)
+
+`mcp.discovery.dirs` defaulted to `['src', '.']`, so every request reading the tool list walked the whole project,
+`vendor/` included (about 1.4 s instead of 0.1 s for the framework repository). Now:
+
+- the default is `['src']`, and `mcp:start` honours `mcp.discovery.dirs` too (it ignored the setting);
+- directories named `vendor`, `node_modules`, `storage` or `tests` are skipped wherever they occur - change the list
+  with `mcp.discovery.exclude`;
+- discovery results are cached when the application has a cache, but **not in debug mode** (`app.debug`): the SDK
+  never invalidates them, so a new tool would stay invisible. Force either behaviour with `mcp.discovery.cache`,
+  and clear the cache when deploying new tools.
+
+Applications with MCP classes outside `src` have to list those directories in `mcp.discovery.dirs`.
+
 ### SDK changes worth knowing (0.2 – 0.8)
 
 - Tool/resource/prompt elements are loaded lazily on the first request (0.7) — loader errors surface there, not at build.

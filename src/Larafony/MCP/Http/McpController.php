@@ -36,7 +36,10 @@ class McpController extends Controller
         $version = $config->get('mcp.version', '1.0.0');
         $instructions = $config->get('mcp.instructions');
         $discoveryPath = $config->get('mcp.discovery.path');
-        $discoveryDirs = (array) $config->get('mcp.discovery.dirs', ['src', '.']);
+        $discoveryDirs = $this->stringList($config->get('mcp.discovery.dirs', ['src']));
+        $excludeDirs = $this->stringList(
+            $config->get('mcp.discovery.exclude', McpServerFactoryContract::DEFAULT_EXCLUDED_DIRS)
+        );
 
         $factory = $this->container->get(McpServerFactoryContract::class);
 
@@ -46,6 +49,7 @@ class McpController extends Controller
             instructions: $instructions,
             discoveryPath: $discoveryPath,
             discoveryDirs: $discoveryDirs,
+            discoveryExcludeDirs: $excludeDirs,
         );
 
         $responseFactory = $this->container->get(ResponseFactoryInterface::class);

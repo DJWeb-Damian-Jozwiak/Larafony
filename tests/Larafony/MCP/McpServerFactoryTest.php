@@ -111,4 +111,17 @@ final class McpServerFactoryTest extends TestCase
 
         $this->assertInstanceOf(Server::class, $server);
     }
+
+    public function testDefaultsKeepDiscoveryOutOfVendor(): void
+    {
+        $method = new \ReflectionMethod(McpServerFactory::class, 'create');
+        $defaults = array_column(
+            array_map(static fn (\ReflectionParameter $p) => [$p->name, $p->isOptional() ? $p->getDefaultValue() : null], $method->getParameters()),
+            1,
+            0
+        );
+
+        $this->assertSame(['src'], $defaults['discoveryDirs']);
+        $this->assertContains('vendor', $defaults['discoveryExcludeDirs']);
+    }
 }
