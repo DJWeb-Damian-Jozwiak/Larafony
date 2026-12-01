@@ -442,3 +442,18 @@ working, a `this` key in the data is ignored. An exception thrown by a template 
 - **Foreign cookies no longer break the request.** `CookieManager::get()` threw on any cookie the application had
   not encrypted itself (analytics, another app on the domain); it now returns the default, and `all()` skips them.
 
+## Mail: SMTP injection
+
+Addresses, the subject and the body went into the SMTP conversation as given, so a line break in any of them (a
+contact form's "your e-mail" or "subject" field) could add recipients, headers or whole SMTP commands.
+
+- **`Address` validates its input.** An e-mail with whitespace, control characters or `<` / `>`, and a name with
+  control characters, throw `InvalidArgumentException` - validate form input before building an `Address`.
+  Quotes and backslashes in the name are escaped.
+- **`SmtpCommand` refuses control characters** in any command.
+- **Control characters in the subject are replaced with a space.**
+- **The message body is dot-stuffed** (RFC 5321 §4.5.2) and its line endings normalized to CRLF: a line containing
+  only `.` no longer ends the message.
+
+Still open: `mail.encryption` is not applied by the SMTP transport yet (the connection is plain text).
+

@@ -74,7 +74,7 @@ final class SmtpTransport implements TransportContract
 
         // DATA
         $this->executeCommand(SmtpCommand::data());
-        $this->writeData($this->buildMimeMessage($message));
+        $this->writeData(self::dotStuff($this->buildMimeMessage($message)));
         $this->executeCommand(SmtpCommand::dataEnd());
     }
 
@@ -82,7 +82,8 @@ final class SmtpTransport implements TransportContract
     {
         $headers = [];
         $headers[] = 'From: ' . $message->from;
-        $headers[] = 'Subject: ' . $message->subject;
+        // A header is one line: line breaks in the subject would add headers or start the body early
+        $headers[] = 'Subject: ' . trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $message->subject ?? ''));
         $headers = [...$headers, ...$message->headers];
         $headers[] = 'MIME-Version: 1.0';
         $headers[] = 'Content-Type: text/html; charset=UTF-8';
@@ -91,6 +92,17 @@ final class SmtpTransport implements TransportContract
         $body = quoted_printable_encode($message->htmlBody ?? '');
 
         return implode("\r\n", $headers) . "\r\n\r\n" . $body;
+    }
+
+    /**
+     * RFC 5321 4.5.2: a line of the message starting with "." gets another one prepended, otherwise a lone "."
+     * in the body would end DATA and the rest of the body would be read as SMTP commands
+     */
+    private static function dotStuff(string $message): string
+    {
+        $message = (string) preg_replace('/\r\n|\r|\n/', "\r\n", $message);
+
+        return (string) preg_replace('/^\./m', '..', $message);
     }
 
     private function disconnect(): void
