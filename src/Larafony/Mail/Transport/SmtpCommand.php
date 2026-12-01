@@ -33,6 +33,11 @@ final readonly class SmtpCommand implements \Stringable
         return new self("EHLO {$hostname}");
     }
 
+    public static function startTls(): self
+    {
+        return new self('STARTTLS');
+    }
+
     public static function authLogin(): self
     {
         return new self('AUTH LOGIN');

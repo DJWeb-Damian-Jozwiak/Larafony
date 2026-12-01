@@ -15,11 +15,13 @@ final class StreamContext
     /**
      * Failed opens, reads and writes throw \StreamException.
      *
+     * @param array<string, array<string, mixed>> $options Further context options, e.g. ['ssl' => [...]]
+     *
      * @return resource
      */
-    public static function throwing(): mixed
+    public static function throwing(array $options = []): mixed
     {
-        return stream_context_create(['stream' => ['error_mode' => StreamErrorMode::Exception]]);
+        return stream_context_create([...$options, 'stream' => ['error_mode' => StreamErrorMode::Exception]]);
     }
 
     /**

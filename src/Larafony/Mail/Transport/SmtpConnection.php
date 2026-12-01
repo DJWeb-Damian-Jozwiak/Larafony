@@ -18,6 +18,8 @@ final class SmtpConnection
     /** @var resource */
     private mixed $socket;
 
+    public private(set) bool $isEncrypted = false;
+
     private bool $closed = false;
 
     private function __construct(mixed $socket)
@@ -25,7 +27,11 @@ final class SmtpConnection
         $this->socket = $socket;
     }
 
-    public static function create(string $host, int $port, int $timeout = 30): self
+    /**
+     * @param array<string, mixed> $sslOptions PHP "ssl" context options (cafile, verify_peer, ...) used once
+     *                                         the connection is encrypted; the certificate must match $host
+     */
+    public static function create(string $host, int $port, int $timeout = 30, array $sslOptions = []): self
     {
         $errno = 0;
         $errstr = '';
@@ -37,7 +43,7 @@ final class SmtpConnection
             $errstr,
             $timeout,
             STREAM_CLIENT_CONNECT,
-            StreamContext::throwing(),
+            StreamContext::throwing(['ssl' => ['peer_name' => $host, ...$sslOptions]]),
         );
 
         if ($resource === false) {
@@ -49,6 +55,29 @@ final class SmtpConnection
         stream_set_timeout($resource, $timeout);
 
         return new self($resource);
+    }
+
+    /**
+     * Switch the connection to TLS: right after connecting (SMTPS) or after the server accepted STARTTLS.
+     * The server certificate is verified - a failed handshake never falls back to plain text.
+     */
+    public function enableEncryption(): void
+    {
+        try {
+            $encrypted = stream_socket_enable_crypto($this->socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+        } catch (\StreamException $e) {
+            $this->close();
+
+            throw new TransportError("Could not encrypt the SMTP connection: {$e->getMessage()}", previous: $e);
+        }
+
+        if ($encrypted !== true) {
+            $this->close();
+
+            throw new TransportError('Could not encrypt the SMTP connection');
+        }
+
+        $this->isEncrypted = true;
     }
 
     public function write(string $data): void

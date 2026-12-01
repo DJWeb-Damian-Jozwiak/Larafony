@@ -31,13 +31,28 @@ final class SmtpTransport implements TransportContract
 
     private function connect(): void
     {
-        $this->connection = SmtpConnection::create(
+        $encryption = $this->config->encryption;
+        $connection = SmtpConnection::create(
             $this->config->host,
-            $this->config->port->value
+            $this->config->port->value,
+            sslOptions: $this->config->sslOptions,
         );
+        $this->connection = $connection;
 
-        $this->readResponse();
+        // smtps: TLS from the first byte
+        if ($encryption?->isSsl) {
+            $connection->enableEncryption();
+        }
+
+        $this->readResponse()->assertSuccess();
         $this->executeCommand(SmtpCommand::ehlo());
+
+        // smtp+tls: upgrade with STARTTLS before anything confidential is sent; a refusal aborts the delivery
+        if ($encryption?->isTls) {
+            $this->executeCommand(SmtpCommand::startTls());
+            $connection->enableEncryption();
+            $this->executeCommand(SmtpCommand::ehlo());
+        }
     }
 
     private function authenticate(): void

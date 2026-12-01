@@ -14,15 +14,23 @@ use Larafony\Framework\Mail\Transport\ValueObjects\MailUserInfo;
  */
 final readonly class SmtpConfig
 {
+    /**
+     * @param array<string, mixed> $sslOptions PHP "ssl" context options, e.g. ['cafile' => '/path/ca.pem']
+     *                                         for a server certificate signed by a private CA
+     */
     public function __construct(
         public private(set) string $host,
         public private(set) MailPort $port,
         public private(set) MailUserInfo $userInfo,
         public private(set) ?MailEncryption $encryption = null,
+        public private(set) array $sslOptions = [],
     ) {
     }
 
-    public static function fromDsn(string $dsn): self
+    /**
+     * @param array<string, mixed> $sslOptions
+     */
+    public static function fromDsn(string $dsn, array $sslOptions = []): self
     {
         $uri = new UriFactory()->createUri($dsn);
 
@@ -39,6 +47,7 @@ final readonly class SmtpConfig
             port: $port,
             userInfo: $userInfo,
             encryption: $encryption,
+            sslOptions: $sslOptions,
         );
     }
 }

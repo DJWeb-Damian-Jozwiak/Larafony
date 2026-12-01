@@ -33,6 +33,13 @@ Larafony 3.0 needs **PHP 8.6** (2.x ran on 8.5): the framework uses partial func
     `MailerFactory::createSmtpMailer()` reaches the server unchanged. In a hand-written DSN write a literal `%` as `%25`.
   - `UriInterface::getAuthority()` omits a missing user or port instead of returning `@host:`.
 
+- **SMTP encryption works.** The scheme of the mail DSN was parsed but never applied: every connection, credentials
+  included, went out in plain text. Now `smtps://` is TLS from the first byte and `smtp+tls://` (`smtp+starttls://`)
+  upgrades with `STARTTLS` before `AUTH`. The server certificate is verified against the DSN host, and a server that
+  refuses `STARTTLS` or presents an untrusted certificate **aborts the delivery** - there is no fallback to plain text.
+  For a certificate signed by a private CA pass PHP `ssl` context options:
+  `SmtpConfig::fromDsn($dsn, ['cafile' => '/path/ca.pem'])`. A server greeting other than `2xx` is now an error too.
+
 ## Inertia.js v3
 
 Larafony ships its own server-side Inertia adapter (`Larafony\Framework\View\Inertia`), so there is no Composer
