@@ -47,27 +47,18 @@ class UserManager
             return $this->user;
         }
 
-        $userId = $this->session->get(self::SESSION_KEY);
+        $this->user = $this->userFromSession();
 
-        if ($userId) {
-            /** @var ?User $user */
-            $user = User::query()->select()->where('id', '=', $userId)->first();
-            $this->user = $user;
-            return $this->user;
-        }
+        if ($this->user === null) {
+            $user = $this->userFromRememberToken();
 
-        $rememberToken = $this->cookies->get(self::REMEMBER_TOKEN_COOKIE);
-        if ($rememberToken) {
-            /** @var ?User $user */
-            $user = User::query()->select()->where('remember_token', '=', $rememberToken)->first();
-            if ($user instanceof User) {
+            if ($user !== null) {
+                // Logs the user in and rotates the token
                 $this->login($user, true);
-                return $user;
             }
-            $this->cookies->remove(self::REMEMBER_TOKEN_COOKIE);
         }
 
-        return null;
+        return $this->user;
     }
 
     public function check(): bool
@@ -83,14 +74,15 @@ class UserManager
     public function login(User $user, bool $remember = false): void
     {
         // Regenerate session ID to prevent session fixation attacks
-        session_regenerate_id(delete_old_session: true);
+        $this->session->regenerateId(deleteOldSession: true);
 
         $this->user = $user;
         $this->session->set(self::SESSION_KEY, $user->id);
 
         if ($remember) {
             $token = bin2hex(random_bytes(32));
-            $user->remember_token = $token;
+            // Only a hash is stored: a leaked users table must not hand out working login cookies
+            $user->remember_token = self::hashToken($token);
             $user->save();
 
             $this->cookies->set(
@@ -106,13 +98,63 @@ class UserManager
 
     public function logout(): void
     {
-        if ($this->user !== null) {
-            $this->user->remember_token = null;
-            $this->user->save();
+        // The user may not have been resolved in this request yet - the stored token has to go either way
+        $user = $this->user ?? $this->userFromSession() ?? $this->userFromRememberToken();
+
+        if ($user !== null && $user->remember_token !== null) {
+            $user->remember_token = null;
+            $user->save();
         }
 
         $this->user = null;
         $this->session->remove(self::SESSION_KEY);
+        $this->session->regenerateId(deleteOldSession: true);
         $this->cookies->remove(self::REMEMBER_TOKEN_COOKIE);
+    }
+
+    private function userFromSession(): ?User
+    {
+        $userId = $this->session->get(self::SESSION_KEY);
+
+        if (! is_int($userId) && ! is_string($userId) || $userId === '') {
+            return null;
+        }
+
+        /** @var ?User $user */
+        $user = User::query()->select()->where('id', '=', $userId)->first();
+
+        if ($user === null || ! $user->is_active) {
+            // Deleted or deactivated since the login
+            $this->session->remove(self::SESSION_KEY);
+
+            return null;
+        }
+
+        return $user;
+    }
+
+    private function userFromRememberToken(): ?User
+    {
+        $token = $this->cookies->get(self::REMEMBER_TOKEN_COOKIE);
+
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        /** @var ?User $user */
+        $user = User::query()->select()->where('remember_token', '=', self::hashToken($token))->first();
+
+        if ($user === null || ! $user->is_active) {
+            $this->cookies->remove(self::REMEMBER_TOKEN_COOKIE);
+
+            return null;
+        }
+
+        return $user;
+    }
+
+    private static function hashToken(#[\SensitiveParameter] string $token): string
+    {
+        return hash('sha256', $token);
     }
 }

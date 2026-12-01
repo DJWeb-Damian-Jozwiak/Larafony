@@ -49,8 +49,22 @@ final class SessionManager
         session_name('PHPSESSID');
         session_set_cookie_params($this->options);
         session_set_save_handler($this->handler, true);
-        $this->started = true;
-        return true;
+
+        // Console commands have no client to send the session cookie to - they get an in-memory session
+        if (PHP_SAPI === 'cli') {
+            $_SESSION ??= [];
+            $this->started = true;
+            return true;
+        }
+
+        $this->started = session_start([
+            // Ids the handler does not know are replaced with a fresh one (session fixation)
+            'use_strict_mode' => true,
+            'use_only_cookies' => true,
+            'use_trans_sid' => false,
+        ]);
+
+        return $this->started;
     }
 
     public function getId(): string
@@ -58,10 +72,12 @@ final class SessionManager
         return session_id();
     }
 
-    /** @codeCoverageIgnore  */
+    /**
+     * Give the session a new id, keeping its data. Does nothing without an active session (console).
+     */
     public function regenerateId(bool $deleteOldSession = false): bool
     {
-        return session_regenerate_id($deleteOldSession);
+        return session_status() === PHP_SESSION_ACTIVE && session_regenerate_id($deleteOldSession);
     }
 
     /** @codeCoverageIgnore  */

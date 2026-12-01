@@ -8,7 +8,7 @@ use Larafony\Framework\Storage\Directory;
 use Larafony\Framework\Storage\File;
 use Larafony\Framework\Storage\Session\SessionSecurity;
 
-final readonly class FileSessionHandler implements \SessionHandlerInterface
+final readonly class FileSessionHandler implements \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface
 {
     public function __construct(private string $savePath, private SessionSecurity $security)
     {
@@ -26,10 +26,23 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
         return true;
     }
 
+    /**
+     * Strict mode: only ids of existing sessions are accepted, anything else gets a fresh id
+     */
+    public function validateId(string $id): bool
+    {
+        return self::isWellFormed($id) && is_file($this->getFilePath($id));
+    }
+
+    public function updateTimestamp(string $id, string $data): bool
+    {
+        return self::isWellFormed($id) && touch($this->getFilePath($id));
+    }
+
     public function read(string $id): string
     {
         $file = $this->getFilePath($id);
-        if (! file_exists($file)) {
+        if (! self::isWellFormed($id) || ! file_exists($file)) {
             return '';
         }
         File::ensureFileIsReadable($file);
@@ -42,6 +55,10 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
 
     public function write(string $id, string $data): bool
     {
+        if (! self::isWellFormed($id)) {
+            return false;
+        }
+
         $file = $this->getFilePath($id);
         $encrypted = $this->security->encrypt($data);
 
@@ -50,6 +67,10 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
 
     public function destroy(string $id): bool
     {
+        if (! self::isWellFormed($id)) {
+            return true;
+        }
+
         $file = $this->getFilePath($id);
         File::unlink($file);
 
@@ -65,6 +86,14 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
         $files = array_filter($files, static fn (string $file) => filemtime($file) + $max_lifetime < time());
         array_walk($files, static fn (string $file) => unlink($file));
         return count($files);
+    }
+
+    /**
+     * The id becomes part of a file name - accept only the characters PHP itself uses
+     */
+    private static function isWellFormed(string $id): bool
+    {
+        return preg_match('/^[A-Za-z0-9,-]{1,256}$/', $id) === 1;
     }
 
     private function getFilePath(string $id): string

@@ -48,7 +48,7 @@ class FileSessionStorageTest extends TestCase
 
     public function testCanWriteAndReadSession(): void
     {
-        $id = 'test_session';
+        $id = 'test-session';
         $data = ['user_id' => 1, 'name' => 'Test'];
 
         $this->storage->write($id, json_encode($data));
@@ -65,7 +65,7 @@ class FileSessionStorageTest extends TestCase
 
     public function testCanDestroySession(): void
     {
-        $id = 'test_session';
+        $id = 'test-session';
         $data = ['test' => 'data'];
 
         $this->storage->write($id, json_encode($data));
@@ -91,4 +91,42 @@ class FileSessionStorageTest extends TestCase
         $this->assertNotEquals('', $this->storage->read($id2));
     }
 
+    public function testValidateIdAcceptsOnlyExistingSessions(): void
+    {
+        $this->storage->write('known-id', 'data');
+
+        $this->assertTrue($this->storage->validateId('known-id'));
+        $this->assertFalse($this->storage->validateId('attacker-chosen-id'));
+    }
+
+    public function testIdsThatAreNotPlainTokensNeverReachTheFilesystem(): void
+    {
+        $outside = dirname($this->tempDir) . '/sess_outside_' . uniqid();
+        $id = '../' . substr(basename($outside), 5);
+
+        $this->assertFalse($this->storage->write($id, 'data'));
+        $this->assertFileDoesNotExist($outside);
+
+        file_put_contents($outside, 'secret');
+        try {
+            $this->assertSame('', $this->storage->read($id));
+            $this->assertFalse($this->storage->validateId($id));
+            $this->assertFalse($this->storage->updateTimestamp($id, 'data'));
+            $this->assertTrue($this->storage->destroy($id));
+            $this->assertFileExists($outside);
+        } finally {
+            unlink($outside);
+        }
+    }
+
+    public function testUpdateTimestampKeepsSessionAlive(): void
+    {
+        $this->storage->write('known-id', 'data');
+        touch($this->tempDir . '/sess_known-id', time() - 3600);
+
+        $this->assertTrue($this->storage->updateTimestamp('known-id', 'data'));
+        $this->storage->gc(1800);
+
+        $this->assertNotSame('', $this->storage->read('known-id'));
+    }
 }

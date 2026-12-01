@@ -9,7 +9,7 @@ use Larafony\Framework\Database\ORM\Entities\Session;
 use Larafony\Framework\Storage\Session\SessionSecurity;
 use Larafony\Framework\Web\Config;
 
-class DatabaseSessionHandler implements \SessionHandlerInterface
+class DatabaseSessionHandler implements \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface
 {
     public function __construct(
         private readonly SessionSecurity $security
@@ -30,6 +30,19 @@ class DatabaseSessionHandler implements \SessionHandlerInterface
     {
         $expired = time() - $max_lifetime;
         return Session::query()->where('last_activity', '<', $expired)->delete();
+    }
+
+    /**
+     * Strict mode: only ids of existing sessions are accepted, anything else gets a fresh id
+     */
+    public function validateId(string $id): bool
+    {
+        return Session::query()->where('id', '=', $id)->count() > 0;
+    }
+
+    public function updateTimestamp(string $id, string $data): bool
+    {
+        return $this->write($id, $data);
     }
 
     public function open(string $path, string $name): bool

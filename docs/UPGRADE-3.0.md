@@ -330,3 +330,23 @@ choose the row to overwrite (`id`), the table (`table`), the key (`primary_key_n
 - **`User` guards its account state:** `is_active`, `remember_token`, `password_reset_token`,
   `password_reset_expires`, `email_verified_at`, `last_login_at`. **BC break:** code that passed these (or `id`) to
   `fill()` must assign them directly (`$user->is_active = 1`) or call `forceFill()`.
+
+## Sessions and authentication
+
+- **The session is actually started.** `SessionManager::start()` configured the cookie and the handler but never
+  called `session_start()`: unless `session.auto_start` was on, nothing written to the session survived the request
+  and `Auth::login()` failed on `session_regenerate_id()`. It now starts the session (in the console there is no
+  client, so commands get an in-memory session instead).
+- **Strict session ids.** The session starts with `use_strict_mode`, and both handlers implement
+  `SessionUpdateTimestampHandlerInterface`: an id the application did not issue (session fixation) is replaced with
+  a fresh one. `FileSessionHandler` only accepts ids made of `A-Z a-z 0-9 , -`, so an id can never point outside the
+  session directory.
+- **Deactivated and deleted users are logged out.** `UserManager::user()` checked `is_active` only in `attempt()`;
+  it now checks it on every request, for the session and for the remember-me cookie.
+- **`logout()` always revokes the remember-me token** (it was skipped when the user had not been resolved earlier
+  in the request) and regenerates the session id. `login()` uses `SessionManager::regenerateId()`, which is a no-op
+  without an active session.
+- **Remember-me tokens are stored hashed** (SHA-256); the cookie keeps the raw token. **BC break:** tokens stored
+  by 2.x no longer match, so "remember me" users have to log in once more. The `remember_token` column (100 chars)
+  is large enough.
+
