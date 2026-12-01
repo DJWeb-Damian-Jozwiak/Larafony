@@ -13,7 +13,7 @@ use ReflectionMethod;
 readonly class AttributeRouteLoader
 {
     public function __construct(
-        private AttributeRouteScanner $scanner,
+        protected AttributeRouteScanner $scanner,
         private RouteHandlerFactory $handlerFactory
     ) {
     }
@@ -23,8 +23,17 @@ readonly class AttributeRouteLoader
      */
     public function loadFromDirectory(string $path): array
     {
-        $classes = $this->scanner->scanDirectory($path);
-        $routesPerController = array_map($this->loadFromController(...), $classes);
+        return $this->loadFromControllers($this->scanner->scanDirectory($path));
+    }
+
+    /**
+     * @param array<array-key, ReflectionClass<object>> $controllers
+     *
+     * @return array<int, Route>
+     */
+    public function loadFromControllers(array $controllers): array
+    {
+        $routesPerController = array_map($this->loadFromController(...), array_values($controllers));
         return ! $routesPerController ? [] : array_merge(...$routesPerController);
     }
 

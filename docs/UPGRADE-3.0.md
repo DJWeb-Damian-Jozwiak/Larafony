@@ -390,3 +390,21 @@ choose the row to overwrite (`id`), the table (`table`), the key (`primary_key_n
 page only in debug mode, `errors.500` otherwise - and plain `Internal Server Error` if that view cannot be rendered
 during shutdown.
 
+## Routing: attribute routes are scanned once
+
+`Router::loadAttributeRoutes()` walked the controller directory on every request: read each file, extracted the
+class name, loaded and reflected the class. `RouteCache` / `CachedAttributeRouteLoader` existed but were never
+used - and could not be: they serialized `Route` objects, which drag the container along.
+
+- **`RouteServiceProvider` registers `CachedAttributeRouteLoader`.** The cache now holds only the names of the
+  classes that declare routes, per scanned directory, in `storage/cache/routes.php`. Routes are still built from the
+  attributes, so nothing has to be serializable.
+- **Off in debug mode** (`app.debug`); `routing.cache` forces it on or off.
+- **New `route:clear` command - run it on every deploy.** The cache is not compared against the files, so a
+  controller added later is not routed until it is cleared. A cached class that no longer exists triggers a new scan.
+- **BC break:** `RouteCache::get()` / `put()` work with class names instead of `Route` objects; `CacheLoader`,
+  `CacheReader` and `CacheWriter` are gone. The old `storage/cache/routes.cache` file is unused and can be deleted.
+
+This removes the directory scan (about a third of the cost for 150 routes); building the route objects from the
+attributes still happens on each request.
+

@@ -7,6 +7,7 @@ namespace Larafony\Framework\Routing\ServiceProviders;
 use Larafony\Framework\Container\ServiceProvider;
 use Larafony\Framework\Routing\Advanced\AttributeRouteLoader;
 use Larafony\Framework\Routing\Advanced\AttributeRouteScanner;
+use Larafony\Framework\Routing\Advanced\Cache\CachedAttributeRouteLoader;
 use Larafony\Framework\Routing\Advanced\Cache\RouteCache;
 use Larafony\Framework\Routing\Advanced\RouteMatcher;
 use Larafony\Framework\Routing\Advanced\Router;
@@ -14,6 +15,7 @@ use Larafony\Framework\Routing\Advanced\UrlGenerator;
 use Larafony\Framework\Routing\Basic\Factories\ArrayHandlerFactory;
 use Larafony\Framework\Routing\Basic\Factories\StringHandlerFactory;
 use Larafony\Framework\Routing\Basic\RouteCollection;
+use Larafony\Framework\Routing\Basic\RouteHandlerFactory;
 use Larafony\Framework\Web\Config;
 use Override;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -50,6 +52,14 @@ class RouteServiceProvider extends ServiceProvider
         $cacheDir = $basePath . '/storage/cache';
         $routeCache = new RouteCache($cacheDir);
         $container->set(RouteCache::class, $routeCache);
+
+        // Outside debug mode controllers are scanned once; `route:clear` (on deploy) forces a new scan
+        $container->set(AttributeRouteLoader::class, new CachedAttributeRouteLoader(
+            $container->get(AttributeRouteScanner::class),
+            $container->get(RouteHandlerFactory::class),
+            $routeCache,
+            enableCache: (bool) Config::get('routing.cache', ! Config::get('app.debug', false)),
+        ));
 
         // Get base URL from config
         $baseUrl = Config::get('app.url', '');

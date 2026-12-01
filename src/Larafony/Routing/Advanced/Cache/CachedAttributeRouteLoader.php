@@ -8,7 +8,14 @@ use Larafony\Framework\Routing\Advanced\AttributeRouteLoader;
 use Larafony\Framework\Routing\Advanced\AttributeRouteScanner;
 use Larafony\Framework\Routing\Advanced\Route;
 use Larafony\Framework\Routing\Basic\RouteHandlerFactory;
+use ReflectionClass;
 
+/**
+ * Scans a directory for controllers once and reuses the list of classes until the cache is cleared.
+ *
+ * The cache is not checked against the files: a controller added later is not routed until `route:clear`
+ * (run it on deploy). A cached class that no longer exists triggers a fresh scan.
+ */
 readonly class CachedAttributeRouteLoader extends AttributeRouteLoader
 {
     public function __construct(
@@ -29,14 +36,16 @@ readonly class CachedAttributeRouteLoader extends AttributeRouteLoader
             return parent::loadFromDirectory($path);
         }
 
-        $cached = $this->cache->get($path);
-        if ($cached !== null) {
-            return $cached;
+        $key = realpath($path) ?: $path;
+        $classes = $this->cache->get($key);
+
+        if ($classes === null || array_any($classes, static fn (string $class) => ! class_exists($class))) {
+            $controllers = $this->scanner->scanDirectory($path);
+            $this->cache->put($key, array_map(static fn (ReflectionClass $class) => $class->getName(), $controllers));
+
+            return $this->loadFromControllers($controllers);
         }
 
-        $routes = parent::loadFromDirectory($path);
-        $this->cache->put($path, $routes);
-
-        return $routes;
+        return $this->loadFromControllers(array_map(static fn (string $class) => new ReflectionClass($class), $classes));
     }
 }
