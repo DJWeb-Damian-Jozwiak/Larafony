@@ -65,6 +65,8 @@ class McpControllerTest extends TestCase
             'mcp.discovery.dirs' => ['Tools'],
             'mcp.http.allowed_hosts' => $mcpHttp['allowed_hosts'] ?? $default,
             'mcp.http.allowed_origins' => $mcpHttp['allowed_origins'] ?? $default,
+            'mcp.http.token' => array_key_exists('token', $mcpHttp) ? $mcpHttp['token'] : 'test-token',
+            'mcp.http.allow_unauthenticated' => $mcpHttp['allow_unauthenticated'] ?? $default,
             default => $default,
         });
         $this->container->set(ConfigContract::class, $config);
@@ -72,7 +74,7 @@ class McpControllerTest extends TestCase
 
     /**
      * @param array<string, mixed> $body
-     * @param array<string, string> $headers
+     * @param array<string, string|null> $headers null removes a default header
      */
     private function post(array $body, string $host = 'localhost', array $headers = []): ResponseInterface
     {
@@ -80,6 +82,7 @@ class McpControllerTest extends TestCase
             ->withHeader('Host', $host)
             ->withHeader('Content-Type', 'application/json')
             ->withHeader('Accept', 'application/json, text/event-stream')
+            ->withHeader('Authorization', 'Bearer test-token')
             ->withBody(new StreamFactory()->createStream(json_encode($body, JSON_THROW_ON_ERROR)));
 
         if ($this->sessionId !== null) {
@@ -88,7 +91,7 @@ class McpControllerTest extends TestCase
                 ->withHeader('MCP-Protocol-Version', '2025-06-18');
         }
         foreach ($headers as $name => $value) {
-            $request = $request->withHeader($name, $value);
+            $request = $value === null ? $request->withoutHeader($name) : $request->withHeader($name, $value);
         }
 
         $response = new McpController($this->container)->handle($request);
@@ -186,5 +189,73 @@ class McpControllerTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('https://app.example.com', $response->getHeaderLine('Access-Control-Allow-Origin'));
+    }
+
+    /**
+     * @return array<string, array{0: array<string, string|null>}>
+     */
+    public static function badCredentials(): array
+    {
+        return [
+            'no header' => [['Authorization' => null]],
+            'wrong token' => [['Authorization' => 'Bearer wrong-token']],
+            'token prefix' => [['Authorization' => 'Bearer test']],
+            'other scheme' => [['Authorization' => 'Basic dGVzdC10b2tlbg==']],
+            'empty token' => [['Authorization' => 'Bearer ']],
+        ];
+    }
+
+    /**
+     * @param array<string, string|null> $headers
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('badCredentials')]
+    public function testRequestWithoutValidTokenIsRejected(array $headers): void
+    {
+        $response = $this->post(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], 'localhost', $headers);
+
+        $this->assertSame(401, $response->getStatusCode());
+        $this->assertSame('Bearer realm="mcp"', $response->getHeaderLine('WWW-Authenticate'));
+        $this->assertSame(-32001, $this->json($response)['error']['code']);
+    }
+
+    public function testEndpointWithoutConfiguredTokenRefusesEveryRequest(): void
+    {
+        foreach ([null, '', []] as $token) {
+            $this->configure(['token' => $token]);
+
+            $this->assertSame(401, $this->initialize()->getStatusCode());
+            $this->assertSame(401, $this->post(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], 'localhost', [
+                'Authorization' => 'Bearer ',
+            ])->getStatusCode());
+        }
+    }
+
+    public function testAnyOfSeveralTokensIsAccepted(): void
+    {
+        $this->configure(['token' => ['first-token', 'second-token']]);
+
+        $response = $this->post(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], 'localhost', [
+            'Authorization' => 'Bearer second-token',
+        ]);
+        $this->assertNotSame(401, $response->getStatusCode());
+        $this->assertSame(401, $this->initialize()->getStatusCode());
+    }
+
+    public function testUnauthenticatedAccessHasToBeEnabledExplicitly(): void
+    {
+        $this->configure(['token' => null, 'allow_unauthenticated' => true]);
+
+        $response = $this->post([
+            'jsonrpc' => '2.0',
+            'id' => 1,
+            'method' => 'initialize',
+            'params' => [
+                'protocolVersion' => '2025-06-18',
+                'capabilities' => new \stdClass(),
+                'clientInfo' => ['name' => 'test', 'version' => '1.0'],
+            ],
+        ], 'localhost', ['Authorization' => null]);
+
+        $this->assertSame(200, $response->getStatusCode());
     }
 }

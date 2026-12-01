@@ -21,6 +21,9 @@ use Psr\Http\Message\StreamFactoryInterface;
  *
  * Exposes the MCP server via HTTP/SSE transport, allowing remote
  * AI assistants to connect to the application.
+ *
+ * Requests need `Authorization: Bearer <token>` with a token from `mcp.http.token` (a string or a list).
+ * Without a configured token the endpoint refuses every request, unless `mcp.http.allow_unauthenticated` is true.
  */
 class McpController extends Controller
 {
@@ -57,6 +60,15 @@ class McpController extends Controller
                 streamFactory: $streamFactory,
             ),
         ];
+
+        // Host / Origin checks are not authentication: the endpoint answers only to holders of a configured token
+        if ($config->get('mcp.http.allow_unauthenticated', false) !== true) {
+            $middleware[] = new BearerTokenMiddleware(
+                $this->stringList($config->get('mcp.http.token', [])),
+                $responseFactory,
+                $streamFactory,
+            );
+        }
 
         $transport = new StreamableHttpTransport(
             request: $request,

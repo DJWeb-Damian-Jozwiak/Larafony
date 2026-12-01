@@ -164,6 +164,25 @@ from a real domain answers `403 Forbidden` until the domain is allowed**:
 ],
 ```
 
+#### Access token for the HTTP endpoint (BC break)
+
+The allow-lists above only stop browsers: any other client sends whatever `Host` / `Origin` it likes, and `/mcp` had
+no authentication at all - whoever could reach it could call every registered tool. `McpController` now requires
+`Authorization: Bearer <token>` and **refuses every request (`401`) until a token is configured**:
+
+```php
+// config/mcp.php
+'http' => [
+    // one token or a list of tokens; generate with e.g. `php -r "echo bin2hex(random_bytes(32));"`
+    'token' => EnvReader::read('MCP_TOKEN'),
+    // only for an endpoint that is not reachable by anyone else (local development)
+    // 'allow_unauthenticated' => true,
+],
+```
+
+MCP clients send the token as a request header (`"headers": {"Authorization": "Bearer ..."}` in the client's server
+configuration). CORS preflight (`OPTIONS`) requests pass without it. The stdio transport (`mcp:start`) is unaffected.
+
 ### Changes in Larafony
 
 - **PSR-17 / PSR-18 discovery.** The SDK's HTTP middleware (DNS rebinding, CORS, protocol version, OAuth) build
