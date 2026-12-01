@@ -48,7 +48,10 @@ class McpStartCommand extends Command
             version: $version,
             instructions: $instructions,
             discoveryPath: $discoveryPath,
-            discoveryDirs: array_values(array_filter((array) $config->get('mcp.discovery.dirs', ['src']), is_string(...))),
+            discoveryDirs: array_values(array_filter(
+                (array) $config->get('mcp.discovery.dirs', ['src']),
+                is_string(...)
+            )),
             discoveryExcludeDirs: array_values(array_filter(
                 (array) $config->get('mcp.discovery.exclude', McpServerFactoryContract::DEFAULT_EXCLUDED_DIRS),
                 is_string(...)

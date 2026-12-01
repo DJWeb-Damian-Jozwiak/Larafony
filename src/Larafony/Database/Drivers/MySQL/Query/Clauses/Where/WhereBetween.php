@@ -27,7 +27,12 @@ class WhereBetween extends WhereClause
     public function getSqlDefinition(): string
     {
         $operator = $this->not ? 'NOT BETWEEN' : 'BETWEEN';
-        return sprintf('%s %s %s ? AND ?', Identifier::boolean($this->boolean), Identifier::column($this->column), $operator);
+        return sprintf(
+            '%s %s %s ? AND ?',
+            Identifier::boolean($this->boolean),
+            Identifier::column($this->column),
+            $operator
+        );
     }
 
     /**

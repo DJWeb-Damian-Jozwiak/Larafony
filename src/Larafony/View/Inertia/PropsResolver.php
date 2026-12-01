@@ -180,7 +180,7 @@ final class PropsResolver
     private function resolveValue(mixed $value): mixed
     {
         // Only closures and prop types are evaluated. Strings naming a function ('date') and callable arrays
-        // (['Class', 'method']) are plain data - props often carry request input, which must never pick what gets called
+        // (['Class', 'method']) are plain data - props often carry request input, which must never pick what runs
         return $value instanceof Closure || $this->isPropType($value) ? $value() : $value;
     }
 

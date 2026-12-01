@@ -36,7 +36,8 @@ readonly class CachedAttributeRouteLoader extends AttributeRouteLoader
             return parent::loadFromDirectory($path);
         }
 
-        $key = realpath($path) ?: $path;
+        $realPath = realpath($path);
+        $key = $realPath === false ? $path : $realPath;
         $classes = $this->cache->get($key);
 
         if ($classes === null || array_any($classes, static fn (string $class) => ! class_exists($class))) {
@@ -46,6 +47,8 @@ readonly class CachedAttributeRouteLoader extends AttributeRouteLoader
             return $this->loadFromControllers($controllers);
         }
 
-        return $this->loadFromControllers(array_map(static fn (string $class) => new ReflectionClass($class), $classes));
+        return $this->loadFromControllers(
+            array_map(static fn (string $class) => new ReflectionClass($class), $classes)
+        );
     }
 }

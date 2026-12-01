@@ -35,7 +35,7 @@ final class McpServerFactory implements McpServerFactoryContract
 
     /**
      * @param string[] $discoveryDirs
-     * @param string[] $discoveryExcludeDirs
+     * @param array<int, string> $discoveryExcludeDirs
      */
     public function create(
         string $name,

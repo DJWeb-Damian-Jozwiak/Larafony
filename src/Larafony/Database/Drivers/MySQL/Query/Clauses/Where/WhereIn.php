@@ -28,7 +28,13 @@ class WhereIn extends WhereClause
     {
         $placeholders = implode(', ', array_fill(0, count($this->values), '?'));
         $operator = $this->not ? 'NOT IN' : 'IN';
-        return sprintf('%s %s %s (%s)', Identifier::boolean($this->boolean), Identifier::column($this->column), $operator, $placeholders);
+        return sprintf(
+            '%s %s %s (%s)',
+            Identifier::boolean($this->boolean),
+            Identifier::column($this->column),
+            $operator,
+            $placeholders
+        );
     }
 
     /**

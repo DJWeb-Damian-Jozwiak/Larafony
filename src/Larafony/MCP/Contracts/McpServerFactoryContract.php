@@ -27,7 +27,7 @@ interface McpServerFactoryContract
      * @param string|null $instructions Optional instructions for AI model
      * @param string|null $discoveryPath Path for automatic tool/resource discovery
      * @param string[] $discoveryDirs Directories to scan relative to discoveryPath
-     * @param string[] $discoveryExcludeDirs Directory names skipped wherever they occur below the scanned ones
+     * @param array<int, string> $discoveryExcludeDirs Directory names skipped wherever they occur below the scanned ones
      */
     public function create(
         string $name,
