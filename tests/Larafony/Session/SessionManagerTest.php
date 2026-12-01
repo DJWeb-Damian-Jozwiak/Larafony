@@ -11,7 +11,6 @@ use Larafony\Framework\Storage\Session\SessionManager;
 use Larafony\Framework\Web\Application;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\MockObject\Stub;
-use SessionHandlerInterface;
 use Larafony\Framework\Tests\TestCase;
 
 class SessionManagerTest extends TestCase
@@ -19,7 +18,6 @@ class SessionManagerTest extends TestCase
     private SessionManager $manager;
     private SessionConfiguration $configuration;
     private ConfigContract&Stub $config;
-    private SessionHandlerInterface $handler;
     private Application $app;
     private string $tempDir;
 
@@ -30,7 +28,6 @@ class SessionManagerTest extends TestCase
         $this->app = Application::instance();
         $this->config = $this->createStub(ConfigContract::class);
         $this->configuration = new SessionConfiguration();
-        $this->handler = $this->createStub(SessionHandlerInterface::class);
         $this->tempDir = sys_get_temp_dir() . '/sessions_' . uniqid();
         $this->config
             ->method('get')

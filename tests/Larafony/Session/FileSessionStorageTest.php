@@ -129,4 +129,41 @@ class FileSessionStorageTest extends TestCase
 
         $this->assertNotSame('', $this->storage->read('known-id'));
     }
+
+    public function testCreateSidReturnsFreshWellFormedIds(): void
+    {
+        $first = $this->storage->create_sid();
+        $second = $this->storage->create_sid();
+
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $first);
+        $this->assertNotSame($first, $second);
+        // An id the handler has just created is not a stored session yet
+        $this->assertFalse($this->storage->validateId($first));
+    }
+
+    /**
+     * PHP 8.6 sends a new session that stayed empty to updateTimestamp() instead of write()
+     */
+    public function testUpdateTimestampStoresSessionThatWasNeverWritten(): void
+    {
+        $id = $this->storage->create_sid();
+
+        $this->assertTrue($this->storage->updateTimestamp($id, ''));
+
+        $this->assertTrue($this->storage->validateId($id));
+        $this->assertNotSame('', file_get_contents($this->tempDir . '/sess_' . $id));
+        $this->assertSame('', $this->storage->read($id));
+    }
+
+    public function testEmptySessionFileReadsAsEmptySession(): void
+    {
+        touch($this->tempDir . '/sess_emptyfile');
+
+        $this->assertSame('', $this->storage->read('emptyfile'));
+    }
+
+    public function testUpdateTimestampRejectsMalformedIds(): void
+    {
+        $this->assertFalse($this->storage->updateTimestamp('../escape', 'data'));
+    }
 }

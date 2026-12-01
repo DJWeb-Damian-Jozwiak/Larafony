@@ -9,7 +9,10 @@ use Larafony\Framework\Database\ORM\Entities\Session;
 use Larafony\Framework\Storage\Session\SessionSecurity;
 use Larafony\Framework\Web\Config;
 
-class DatabaseSessionHandler implements \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface
+class DatabaseSessionHandler implements
+    \SessionHandlerInterface,
+    \SessionIdInterface,
+    \SessionUpdateTimestampHandlerInterface
 {
     public function __construct(
         private readonly SessionSecurity $security
@@ -30,6 +33,14 @@ class DatabaseSessionHandler implements \SessionHandlerInterface, \SessionUpdate
     {
         $expired = time() - $max_lifetime;
         return Session::query()->where('last_activity', '<', $expired)->delete();
+    }
+
+    /**
+     * PHP 8.6 deprecates handlers without create_sid(); PHP 9.0 will require it
+     */
+    public function create_sid(): string
+    {
+        return bin2hex(random_bytes(16));
     }
 
     /**
