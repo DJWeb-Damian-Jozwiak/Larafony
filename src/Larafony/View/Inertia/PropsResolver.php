@@ -179,8 +179,9 @@ final class PropsResolver
 
     private function resolveValue(mixed $value): mixed
     {
-        // Strings are never called, even when they name a function ('date', 'max', ...)
-        return ! is_string($value) && is_callable($value) ? $value() : $value;
+        // Only closures and prop types are evaluated. Strings naming a function ('date') and callable arrays
+        // (['Class', 'method']) are plain data - props often carry request input, which must never pick what gets called
+        return $value instanceof Closure || $this->isPropType($value) ? $value() : $value;
     }
 
     private function isPropType(mixed $value): bool

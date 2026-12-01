@@ -70,6 +70,23 @@ class InertiaPropsTest extends TestCase
         $this->assertSame('time', $page['props']['clock']);
     }
 
+    public function testCallableArraysAreNotCalled(): void
+    {
+        $callable = [self::class, 'secret'];
+        $props = ['top' => $callable, 'filters' => ['sort' => $callable], 'lazy' => static fn () => ['inner' => $callable]];
+
+        $page = $this->page($this->inertia(), $props);
+
+        $this->assertSame($callable, $page['props']['top']);
+        $this->assertSame($callable, $page['props']['filters']['sort']);
+        $this->assertSame($callable, $page['props']['lazy']['inner']);
+    }
+
+    public static function secret(): string
+    {
+        return 'leaked';
+    }
+
     public function testAlwaysPropIsIncludedInPartialReloadThatDidNotRequestIt(): void
     {
         $page = $this->page($this->partial('posts'), [
