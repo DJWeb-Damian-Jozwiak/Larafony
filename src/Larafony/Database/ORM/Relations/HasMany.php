@@ -27,7 +27,7 @@ class HasMany extends Relation
     {
         $results = $this->getResults();
         return array_map(
-            fn (array $result) => new $this->related()->forceFill($result),
+            fn (array $result) => new $this->related()->forceFill($result)->syncOriginal(),
             $results
         );
     }

@@ -28,7 +28,7 @@ class HasOne extends Relation
         $result = $this->query->first();
 
         return $result
-            ? new $this->related()->forceFill($result)
+            ? new $this->related()->forceFill($result)->syncOriginal()
             : null;
     }
 

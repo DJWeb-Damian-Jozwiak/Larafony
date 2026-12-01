@@ -157,6 +157,19 @@ abstract class Model implements PropertyChangesContract, \JsonSerializable
         return $this;
     }
 
+    /**
+     * Mark the current values as the state of the database row: save() will only write what changes afterwards.
+     * Called after a model is loaded from the database and after every save.
+     *
+     * @return $this
+     */
+    public function syncOriginal(): static
+    {
+        $this->observer->syncOriginal();
+
+        return $this;
+    }
+
     public function markPropertyAsChanged(string $property_name): void
     {
         // Value as stored in the database: the #[CastUsing] castBack callable, if the property defines one

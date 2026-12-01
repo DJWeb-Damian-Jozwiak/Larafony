@@ -30,5 +30,7 @@ class EntityManager
         } else {
             $this->updater->update();
         }
+
+        $this->model->syncOriginal();
     }
 }

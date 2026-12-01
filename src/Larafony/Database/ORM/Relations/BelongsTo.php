@@ -29,7 +29,7 @@ class BelongsTo extends Relation
         if ($result === []) {
             return null;
         }
-        return new $this->related()->forceFill($result[0]);
+        return new $this->related()->forceFill($result[0])->syncOriginal();
     }
 
     public function createQueryBuilder(): QueryBuilder

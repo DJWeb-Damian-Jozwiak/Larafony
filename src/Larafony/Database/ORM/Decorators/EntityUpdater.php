@@ -15,11 +15,16 @@ class EntityUpdater
 
     public function update(): void
     {
-        $queryBuilder = DB::table($this->model->table);
-        $changedProperties = $this->model->observer->getChangedProperties();
+        // Only what differs from the loaded row is written: untouched columns cannot overwrite a concurrent change
+        $dirty = $this->model->observer->getDirtyProperties();
+        unset($dirty[$this->model->primary_key_name]);
 
-        $queryBuilder
+        if ($dirty === []) {
+            return;
+        }
+
+        DB::table($this->model->table)
             ->where($this->model->primary_key_name, '=', $this->model->id)
-            ->update($changedProperties);
+            ->update($dirty);
     }
 }

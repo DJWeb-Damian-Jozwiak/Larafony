@@ -408,3 +408,17 @@ used - and could not be: they serialized `Route` objects, which drag the contain
 This removes the directory scan (about a third of the cost for 150 routes); building the route objects from the
 attributes still happens on each request.
 
+## ORM: `save()` writes only changed columns
+
+A loaded model marked every column as changed, and nothing ever reset that: `save()` always sent an `UPDATE` with
+all columns (the primary key included), so two requests editing different fields of one row overwrote each other.
+
+- Models coming from the database (`get()`, `first()`, relations) remember the loaded values; `save()` updates only
+  the columns whose value differs. Values are compared as stored (`1` and `'1'` are the same).
+- **`save()` on an unchanged model runs no query.**
+- After `save()` the model is in sync again: a second `save()` writes only what changed in between.
+- The primary key is never part of the `SET` clause.
+- New: `Model::syncOriginal()` marks the current values as the database state - for code that hydrates models by
+  hand (`new Post()->forceFill($row)->syncOriginal()`). Without it a hand-built model with an id still writes
+  everything it holds, as before.
+
