@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\Database\Drivers\MySQL\Query\Clauses;
 
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
+
 /**
  * MySQL ORDER BY clause implementation
  */
@@ -11,6 +13,6 @@ class OrderByClause extends \Larafony\Framework\Database\Base\Query\Clauses\Orde
 {
     public function getSqlDefinition(): string
     {
-        return "`{$this->column}` {$this->direction->value}";
+        return Identifier::quoted($this->column) . " {$this->direction->value}";
     }
 }

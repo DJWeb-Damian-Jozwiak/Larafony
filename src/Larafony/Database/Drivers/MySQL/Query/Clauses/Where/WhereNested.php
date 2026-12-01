@@ -6,6 +6,7 @@ namespace Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where;
 
 use Larafony\Framework\Database\Base\Query\Clauses\Where\WhereClause;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar\Components\WhereBuilder;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * Nested WHERE conditions with parentheses
@@ -28,7 +29,7 @@ class WhereNested extends WhereClause
         $nested = $builder->build($this->wheres);
         // Remove "WHERE " prefix
         $nested = substr($nested, 6);
-        return "{$this->boolean} ({$nested})";
+        return sprintf('%s (%s)', Identifier::boolean($this->boolean), $nested);
     }
 
     /**

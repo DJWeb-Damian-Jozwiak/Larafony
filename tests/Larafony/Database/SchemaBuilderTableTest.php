@@ -192,6 +192,40 @@ class SchemaBuilderTableTest extends TestCase
         $this->assertStringContainsString('DROP COLUMN', $sql);
     }
 
+    public function testExecuteRunsCombinedOperationsOneStatementAtATime(): void
+    {
+        $stmt = $this->createStub(PDOStatement::class);
+        $stmt->method('fetchAll')->willReturn([
+            ['Field' => 'name', 'Type' => 'varchar(255)', 'Null' => 'YES', 'Key' => '', 'Default' => null, 'Extra' => ''],
+        ]);
+
+        $executed = [];
+        $this->connection
+            ->expects($this->exactly(4))
+            ->method('query')
+            ->willReturnCallback(static function (string $sql) use (&$executed, $stmt) {
+                $executed[] = $sql;
+
+                return $stmt;
+            });
+
+        $sql = $this->builder->table('users', function ($table) {
+            $table->string('email');
+            $table->change('name')->nullable(false);
+            $table->drop('name');
+        });
+
+        $this->assertTrue($this->builder->execute($sql));
+        $this->assertCount(4, $executed);
+        $this->assertSame('DESCRIBE `users`', $executed[0]);
+        $this->assertStringContainsString('ADD COLUMN', $executed[1]);
+        $this->assertStringContainsString('MODIFY COLUMN', $executed[2]);
+        $this->assertStringContainsString('DROP COLUMN', $executed[3]);
+        foreach (array_slice($executed, 1) as $statement) {
+            $this->assertStringNotContainsString(';', rtrim($statement, ';'));
+        }
+    }
+
     public function testGetColumnListing(): void
     {
         $stmt = $this->createMock(PDOStatement::class);

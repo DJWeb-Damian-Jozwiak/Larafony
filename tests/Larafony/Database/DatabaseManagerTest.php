@@ -131,7 +131,7 @@ class DatabaseManagerTest extends TestCase
         $expected = 'SELECT users.id, users.name, profiles.bio FROM users ' .
                     'LEFT JOIN profiles ON users.id = profiles.user_id ' .
                     'WHERE users.status = ? and (users.age > ? or users.verified = ?) ' .
-                    'ORDER BY `users.created_at` DESC LIMIT 10 OFFSET 20';
+                    'ORDER BY `users`.`created_at` DESC LIMIT 10 OFFSET 20';
 
         $this->assertSame($expected, $sql);
     }

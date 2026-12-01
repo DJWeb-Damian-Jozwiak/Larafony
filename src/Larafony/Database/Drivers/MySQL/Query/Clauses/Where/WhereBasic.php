@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where;
 
 use Larafony\Framework\Database\Base\Query\Clauses\Where\WhereClause;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * Basic WHERE condition: column operator value
@@ -22,7 +23,12 @@ class WhereBasic extends WhereClause
 
     public function getSqlDefinition(): string
     {
-        return "{$this->boolean} {$this->column} {$this->operator} ?";
+        return sprintf(
+            '%s %s %s ?',
+            Identifier::boolean($this->boolean),
+            Identifier::column($this->column),
+            Identifier::operator($this->operator)
+        );
     }
 
     /**

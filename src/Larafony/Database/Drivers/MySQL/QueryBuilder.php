@@ -20,6 +20,7 @@ use Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where\WhereLike;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where\WhereNested;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where\WhereNull;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * MySQL Query Builder - fluent API for building SQL queries
@@ -44,7 +45,19 @@ class QueryBuilder extends \Larafony\Framework\Database\Base\Query\QueryBuilder
      */
     public function select(array $columns): static
     {
-        $this->query->columns = $columns;
+        $this->query->columns = array_map(Identifier::selectExpression(...), array_values($columns));
+        $this->query->type = QueryType::SELECT;
+        return $this;
+    }
+
+    /**
+     * Select raw SQL expressions. They go into the query verbatim - never build them from request input.
+     *
+     * @param array<int, string> $expressions
+     */
+    public function selectRaw(array $expressions): static
+    {
+        $this->query->columns = array_values($expressions);
         $this->query->type = QueryType::SELECT;
         return $this;
     }
@@ -196,7 +209,7 @@ class QueryBuilder extends \Larafony\Framework\Database\Base\Query\QueryBuilder
     public function count(string $column = '*'): int
     {
         $previousColumns = $this->query->columns;
-        $this->query->columns = ["COUNT({$column}) as aggregate"];
+        $this->query->columns = ['COUNT(' . Identifier::aggregateColumn($column) . ') as aggregate'];
 
         $result = $this->first();
         $this->query->columns = $previousColumns;

@@ -6,6 +6,7 @@ namespace Larafony\Framework\Database\Drivers\MySQL\Query\Grammar\Builders;
 
 use Larafony\Framework\Database\Base\Query\QueryDefinition;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar\Components\WhereBuilder;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * UPDATE query builder - compiles UPDATE queries
@@ -18,12 +19,12 @@ class UpdateBuilder
         $sql = [];
 
         // UPDATE table
-        $sql[] = "UPDATE {$query->table}";
+        $sql[] = 'UPDATE ' . Identifier::table($query->table);
 
         // SET column = ?
         $setParts = [];
         foreach ($query->values as $column => $value) {
-            $setParts[] = "{$column} = ?";
+            $setParts[] = Identifier::column((string) $column) . ' = ?';
         }
         $sql[] = 'SET ' . implode(', ', $setParts);
 

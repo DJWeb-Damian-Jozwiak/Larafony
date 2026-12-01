@@ -20,6 +20,11 @@ interface QueryBuilderContract
      */
     public function select(array $columns): static;
 
+    /**
+     * @param array<int, string> $expressions
+     */
+    public function selectRaw(array $expressions): static;
+
     public function where(string $column, string $operator, mixed $value): static;
 
     public function orWhere(string $column, string $operator, mixed $value): static;

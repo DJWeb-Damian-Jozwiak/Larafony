@@ -9,6 +9,7 @@ use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar\Components\JoinBuild
 use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar\Components\LimitBuilder;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar\Components\OrderByBuilder;
 use Larafony\Framework\Database\Drivers\MySQL\Query\Grammar\Components\WhereBuilder;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * SELECT query builder - compiles SELECT queries
@@ -24,7 +25,7 @@ class SelectBuilder
         $sql[] = 'SELECT ' . implode(', ', $query->columns);
 
         // FROM table
-        $sql[] = "FROM {$query->table}";
+        $sql[] = 'FROM ' . Identifier::table($query->table);
         $sql[] = new JoinBuilder()->build($query->joins);
         $sql[] = new WhereBuilder()->build($query->wheres);
         $sql[] = new OrderByBuilder()->build($query->orders);

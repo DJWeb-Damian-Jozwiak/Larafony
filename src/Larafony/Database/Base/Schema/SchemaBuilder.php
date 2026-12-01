@@ -12,6 +12,13 @@ use Larafony\Framework\Database\Drivers\MySQL\Grammar;
 abstract class SchemaBuilder implements SchemaBuilderContract
 {
     protected Grammar $grammar;
+    /**
+     * Statements behind every multi-statement SQL string handed out by this builder
+     *
+     * @var array<string, array<int, string>>
+     */
+    protected array $batches = [];
+
     public function __construct(protected readonly ConnectionContract $connection)
     {
     }
@@ -25,9 +32,17 @@ abstract class SchemaBuilder implements SchemaBuilderContract
     #[\NoDiscard]
     abstract public function dropIfExists(string $table): string;
 
+    /**
+     * Run SQL produced by this builder. A result made of several statements (see table()) is run one statement
+     * at a time - the connection does not accept multi-statement queries.
+     */
     public function execute(string $sql): bool
     {
-        $this->connection->query($sql);
+        foreach ($this->batches[$sql] ?? [$sql] as $statement) {
+            $this->connection->query($statement);
+        }
+        unset($this->batches[$sql]);
+
         return true;
     }
 

@@ -6,6 +6,7 @@ namespace Larafony\Framework\Database\Drivers\MySQL;
 
 use Larafony\Framework\Database\Base\Contracts\ConnectionContract;
 use PDO;
+use Pdo\Mysql;
 use SensitiveParameter;
 
 final class Connection implements ConnectionContract
@@ -108,16 +109,17 @@ final class Connection implements ConnectionContract
     }
 
     /**
-     * @return array<int, int|false>
+     * @return array<int, int|bool>
      */
     public function getConnectionOptions(): array
     {
         return [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            // Set to true to allow multiple statements in one query (for Schema alterations)
-            // Still safe because we use prepared statements with bound parameters
-            PDO::ATTR_EMULATE_PREPARES => true,
+            // Native prepared statements: values never become part of the SQL text
+            PDO::ATTR_EMULATE_PREPARES => false,
+            // One statement per query - an injected `; DROP TABLE ...` is a syntax error, not a second query
+            Mysql::ATTR_MULTI_STATEMENTS => false,
         ];
     }
 

@@ -160,6 +160,17 @@ class ModelQueryBuilder
     }
 
     /**
+     * Select raw SQL expressions. They go into the query verbatim - never build them from request input.
+     *
+     * @param array<int, string> $expressions
+     */
+    public function selectRaw(array $expressions): static
+    {
+        $this->builder->selectRaw($expressions);
+        return $this;
+    }
+
+    /**
      * Set relations to be eager loaded
      *
      * @param array<int, string> $relations

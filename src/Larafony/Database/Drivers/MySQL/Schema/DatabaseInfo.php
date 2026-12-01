@@ -6,6 +6,7 @@ namespace Larafony\Framework\Database\Drivers\MySQL\Schema;
 
 use Larafony\Framework\Database\Base\Contracts\ConnectionContract;
 use Larafony\Framework\Database\Base\Contracts\DatabaseInfoContract;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 use PDO;
 
 class DatabaseInfo implements DatabaseInfoContract
@@ -27,7 +28,7 @@ class DatabaseInfo implements DatabaseInfoContract
     public function getTable(string $tableName): TableDefinition
     {
         $factory = new ColumnFactory();
-        $stmt = $this->connection->query("DESCRIBE `{$tableName}`");
+        $stmt = $this->connection->query('DESCRIBE ' . Identifier::quoted($tableName));
         $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $columns = [];
         foreach ($data as $row) {

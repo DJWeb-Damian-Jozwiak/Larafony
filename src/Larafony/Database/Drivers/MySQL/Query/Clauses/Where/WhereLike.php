@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where;
 
 use Larafony\Framework\Database\Base\Query\Clauses\Where\WhereClause;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * WHERE LIKE condition
@@ -21,7 +22,7 @@ class WhereLike extends WhereClause
 
     public function getSqlDefinition(): string
     {
-        return "{$this->boolean} {$this->column} LIKE ?";
+        return sprintf('%s %s LIKE ?', Identifier::boolean($this->boolean), Identifier::column($this->column));
     }
 
     /**

@@ -31,13 +31,19 @@ class SchemaBuilder extends \Larafony\Framework\Database\Base\Schema\SchemaBuild
         $tableDefinition = new DatabaseInfo($this->connection)->getTable($table);
         $callback($tableDefinition);
 
-        $statements = array_filter([
+        $statements = array_values(array_filter([
             $this->grammar->compileAddColumns($tableDefinition),
             $this->grammar->compileModifyColumns($tableDefinition),
             $this->grammar->compileDropColumns($tableDefinition),
-        ]);
+        ]));
 
-        return implode(';' . PHP_EOL, $statements);
+        $sql = implode(';' . PHP_EOL, $statements);
+
+        if (count($statements) > 1) {
+            $this->batches[$sql] = $statements;
+        }
+
+        return $sql;
     }
 
     #[\NoDiscard]

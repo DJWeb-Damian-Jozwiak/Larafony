@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where;
 
 use Larafony\Framework\Database\Base\Query\Clauses\Where\WhereClause;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * WHERE BETWEEN condition
@@ -26,7 +27,7 @@ class WhereBetween extends WhereClause
     public function getSqlDefinition(): string
     {
         $operator = $this->not ? 'NOT BETWEEN' : 'BETWEEN';
-        return "{$this->boolean} {$this->column} {$operator} ? AND ?";
+        return sprintf('%s %s %s ? AND ?', Identifier::boolean($this->boolean), Identifier::column($this->column), $operator);
     }
 
     /**

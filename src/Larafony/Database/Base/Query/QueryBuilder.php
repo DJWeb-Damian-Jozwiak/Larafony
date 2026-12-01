@@ -34,6 +34,11 @@ abstract class QueryBuilder implements QueryBuilderContract
      */
     abstract public function select(array $columns): static;
 
+    /**
+     * @param array<int, string> $expressions
+     */
+    abstract public function selectRaw(array $expressions): static;
+
     abstract public function where(string $column, string $operator, mixed $value): static;
 
     abstract public function orWhere(string $column, string $operator, mixed $value): static;

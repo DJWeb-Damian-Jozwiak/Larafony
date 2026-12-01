@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Database\Drivers\MySQL\Query\Clauses\Where;
 
 use Larafony\Framework\Database\Base\Query\Clauses\Where\WhereClause;
+use Larafony\Framework\Database\Drivers\MySQL\Query\Identifier;
 
 /**
  * WHERE NULL condition
@@ -22,7 +23,7 @@ class WhereNull extends WhereClause
     public function getSqlDefinition(): string
     {
         $operator = $this->not ? 'IS NOT NULL' : 'IS NULL';
-        return "{$this->boolean} {$this->column} {$operator}";
+        return sprintf('%s %s %s', Identifier::boolean($this->boolean), Identifier::column($this->column), $operator);
     }
 
     /**

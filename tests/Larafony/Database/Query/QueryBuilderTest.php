@@ -209,7 +209,7 @@ class QueryBuilderTest extends TestCase
         $expected = 'SELECT users.id, users.name, profiles.bio FROM users ' .
             'LEFT JOIN profiles ON users.id = profiles.user_id ' .
             'WHERE users.status = ? and (users.age > ? or users.verified = ?) and users.email_verified_at IS NOT NULL ' .
-            'ORDER BY `users.created_at` DESC LIMIT 10 OFFSET 20';
+            'ORDER BY `users`.`created_at` DESC LIMIT 10 OFFSET 20';
 
 
         $this->assertSame($expected, $builder->toSql());
@@ -217,7 +217,7 @@ class QueryBuilderTest extends TestCase
         $expected = 'SELECT users.id, users.name, profiles.bio FROM users ' .
             'LEFT JOIN profiles ON users.id = profiles.user_id ' .
             'WHERE users.status = \'active\' and (users.age > 18 or users.verified = 1) and users.email_verified_at IS NOT NULL ' .
-            'ORDER BY `users.created_at` DESC LIMIT 10 OFFSET 20';
+            'ORDER BY `users`.`created_at` DESC LIMIT 10 OFFSET 20';
 
         $this->assertSame($expected, $builder->toRawSql());
     }
