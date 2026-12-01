@@ -128,4 +128,35 @@ class UrlGeneratorTest extends TestCase
 
         $this->generator->route('users.show');
     }
+
+    public function testParameterValueStaysOnePathSegment(): void
+    {
+        $handler = fn (ServerRequestInterface $request) => $this->responseFactory->createResponse(200);
+        $this->routes->addRoute(new Route('/files/<name>', HttpMethod::GET, $handler, $this->factory, 'files.show'));
+
+        $url = $this->generator->route('files.show', ['name' => 'a b/c?d=1#e', 'q' => 'x y&z']);
+
+        $this->assertSame('/files/a%20b%2Fc%3Fd=1%23e?q=x+y%26z', $url);
+    }
+
+    public function testAbsoluteUrlKeepsBasePathAndPort(): void
+    {
+        $handler = fn (ServerRequestInterface $request) => $this->responseFactory->createResponse(200);
+        $this->routes->addRoute(new Route('/users/<id>', HttpMethod::GET, $handler, $this->factory, 'users.show'));
+        $generator = new UrlGenerator($this->routes, 'https://example.com:8443/app/');
+
+        $this->assertSame(
+            'https://example.com:8443/app/users/7?tab=profile',
+            $generator->route('users.show', ['id' => 7, 'tab' => 'profile'], true),
+        );
+        $this->assertSame('/users/7', $generator->route('users.show', ['id' => 7]));
+    }
+
+    public function testAbsoluteUrlWithoutBaseUrlIsThePath(): void
+    {
+        $handler = fn (ServerRequestInterface $request) => $this->responseFactory->createResponse(200);
+        $this->routes->addRoute(new Route('/users', HttpMethod::GET, $handler, $this->factory, 'users.index'));
+
+        $this->assertSame('/users', new UrlGenerator($this->routes)->routeAbsolute('users.index'));
+    }
 }

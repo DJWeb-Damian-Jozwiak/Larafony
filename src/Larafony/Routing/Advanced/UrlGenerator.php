@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Larafony\Framework\Routing\Advanced;
 
 use Larafony\Framework\Routing\Basic\RouteCollection;
+use Uri\Rfc3986\Uri;
+use Uri\Rfc3986\UriBuilder;
+use Uri\WhatWg\UrlPercentEncodingMode;
+
+use function Uri\WhatWg\url_percent_encode;
 
 readonly class UrlGenerator
 {
@@ -28,9 +33,21 @@ readonly class UrlGenerator
     public function route(string $name, array $parameters = [], bool $absolute = false): string
     {
         $route = $this->routes->findRouteByName($name);
-        $path = $this->buildPath($route->path, $parameters);
+        $builder = new UriBuilder()
+            ->setPath($this->buildPath($route->path, $parameters))
+            ->setQuery($this->buildQuery($route->path, $parameters));
 
-        return $absolute ? $this->baseUrl . $path : $path;
+        if ($absolute && $this->baseUrl !== '') {
+            $base = new Uri($this->baseUrl);
+            $builder
+                ->setScheme($base->getRawScheme())
+                ->setUserInfo($base->getRawUserInfo())
+                ->setHost($base->getRawHost())
+                ->setPort($base->getPort())
+                ->setPath(rtrim($base->getRawPath(), '/') . $this->buildPath($route->path, $parameters));
+        }
+
+        return $builder->build()->toRawString();
     }
 
     /**
@@ -52,7 +69,7 @@ readonly class UrlGenerator
     private function buildPath(string $path, array $parameters): string
     {
         // Replace route parameters like <id> or <id:\d+>
-        $result = preg_replace_callback(
+        return (string) preg_replace_callback(
             '/<(\w+)(?::([^>]+))?>/',
             static function ($matches) use ($parameters) {
                 $paramName = $matches[1];
@@ -63,20 +80,23 @@ readonly class UrlGenerator
                     );
                 }
 
-                return (string) $parameters[$paramName];
+                // A value is one path segment: "/", "?" and "#" in it must not change the URL's structure
+                return url_percent_encode((string) $parameters[$paramName], UrlPercentEncodingMode::PathSegment);
             },
             $path
         );
+    }
 
-        // Add query string for extra parameters
-        $usedParams = $this->extractParameterNames($path);
-        $extraParams = array_diff_key($parameters, array_flip($usedParams));
+    /**
+     * Parameters the path has no placeholder for go to the query string
+     *
+     * @param array<string, mixed> $parameters
+     */
+    private function buildQuery(string $path, array $parameters): ?string
+    {
+        $extraParams = array_diff_key($parameters, array_flip($this->extractParameterNames($path)));
 
-        if (count($extraParams) > 0) {
-            $result .= '?' . http_build_query($extraParams);
-        }
-
-        return $result;
+        return $extraParams === [] ? null : http_build_query($extraParams);
     }
 
     /**

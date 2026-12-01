@@ -7,6 +7,7 @@ namespace Larafony\Framework\Mail;
 use Larafony\Framework\Mail\Transport\SmtpConfig;
 use Larafony\Framework\Mail\Transport\SmtpTransport;
 use Larafony\Framework\View\ViewManager;
+use Uri\Rfc3986\UriBuilder;
 
 /**
  * Factory for creating Mailer instances.
@@ -35,13 +36,14 @@ final class MailerFactory
             default => 'smtp',
         };
 
-        $auth = $username && $password
-            ? urlencode($username) . ':' . urlencode($password) . '@'
-            : '';
+        $dsn = new UriBuilder()->setScheme($scheme)->setHost($host)->setPort($port);
 
-        $dsn = "{$scheme}://{$auth}{$host}:{$port}";
+        if ($username && $password) {
+            // SmtpConfig decodes both parts again, so "@", ":" or "/" in a password survive the DSN
+            $dsn->setUserInfo(rawurlencode($username) . ':' . rawurlencode($password));
+        }
 
-        return self::fromDsn($dsn, $viewManager);
+        return self::fromDsn($dsn->build()->toRawString(), $viewManager);
     }
 
     public static function createMailHogMailer(

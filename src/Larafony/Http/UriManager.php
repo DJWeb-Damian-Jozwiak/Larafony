@@ -58,7 +58,10 @@ readonly class UriManager implements UriInterface
 
     public function getAuthority(): string
     {
-        return sprintf('%s@%s:%s', $this->getUserInfo(), $this->getHost(), $this->getPort());
+        $userInfo = $this->getUserInfo();
+        $port = $this->getPort();
+
+        return ($userInfo === '' ? '' : "{$userInfo}@") . $this->getHost() . ($port === null ? '' : ":{$port}");
     }
 
     public function withScheme(string $scheme): UriInterface

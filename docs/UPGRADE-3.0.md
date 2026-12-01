@@ -24,6 +24,15 @@ Larafony 3.0 needs **PHP 8.6** (2.x ran on 8.5): the framework uses partial func
   and `SmtpConnection::write()` throws `TransportError` when the server dropped the connection or took only part of
   a command - before, such a write failed silently. `Larafony\Framework\Storage\StreamContext` builds the contexts.
 
+- **URLs are assembled with `Uri\Rfc3986\UriBuilder`**, which fixed three defects:
+  - `UrlGenerator::route()` percent-encodes parameter values as one path segment (`a b/c` becomes `a%20b%2Fc`).
+    **If you passed values that were already encoded, pass them raw now** - they would be encoded twice.
+    A base URL with a path or a trailing slash no longer yields `//`.
+  - `UriFactory::createUriFromGlobals()` appended the query string twice (`/users?page=2?page=2`).
+  - SMTP credentials are percent-decoded when read from a DSN, so a password with `@`, `:` or `/` passed to
+    `MailerFactory::createSmtpMailer()` reaches the server unchanged. In a hand-written DSN write a literal `%` as `%25`.
+  - `UriInterface::getAuthority()` omits a missing user or port instead of returning `@host:`.
+
 ## Inertia.js v3
 
 Larafony ships its own server-side Inertia adapter (`Larafony\Framework\View\Inertia`), so there is no Composer

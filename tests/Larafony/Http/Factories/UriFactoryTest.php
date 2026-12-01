@@ -183,4 +183,51 @@ final class UriFactoryTest extends TestCase
         $scheme = \Larafony\Framework\Http\Helpers\Uri\Scheme::get();
         $this->assertSame('http', $scheme);
     }
+
+    public function testAuthorityLeavesOutMissingParts(): void
+    {
+        $factory = new UriFactory();
+
+        $this->assertSame('example.com', $factory->createUri('https://example.com/path')->getAuthority());
+        $this->assertSame('example.com:8080', $factory->createUri('https://example.com:8080')->getAuthority());
+        $this->assertSame('user@example.com', $factory->createUri('https://user@example.com')->getAuthority());
+        $this->assertSame('user:pass@example.com:8080', $factory->createUri('https://user:pass@example.com:8080')->getAuthority());
+    }
+
+    public function testUriFromGlobalsCarriesTheQueryStringOnce(): void
+    {
+        $backup = $_SERVER;
+        $_SERVER = [
+            'HTTPS' => 'on',
+            'HTTP_HOST' => 'example.com:8443',
+            'REQUEST_URI' => '/users/a%20b?page=2&sort=name',
+            'QUERY_STRING' => 'page=2&sort=name',
+        ];
+
+        try {
+            $uri = new UriFactory()->createUriFromGlobals();
+        } finally {
+            $_SERVER = $backup;
+        }
+
+        $this->assertSame('https://example.com:8443/users/a%20b?page=2&sort=name', (string) $uri);
+        $this->assertSame('/users/a%20b', $uri->getPath());
+        $this->assertSame('page=2&sort=name', $uri->getQuery());
+        $this->assertSame(8443, $uri->getPort());
+    }
+
+    public function testUriFromGlobalsWithoutQueryOrPort(): void
+    {
+        $backup = $_SERVER;
+        $_SERVER = ['SERVER_NAME' => 'example.com', 'SERVER_PORT' => '80', 'REQUEST_URI' => '/'];
+
+        try {
+            $uri = new UriFactory()->createUriFromGlobals();
+        } finally {
+            $_SERVER = $backup;
+        }
+
+        $this->assertSame('http://example.com/', (string) $uri);
+        $this->assertSame('', $uri->getQuery());
+    }
 }

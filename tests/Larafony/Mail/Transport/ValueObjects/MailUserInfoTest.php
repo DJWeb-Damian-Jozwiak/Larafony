@@ -59,4 +59,13 @@ class MailUserInfoTest extends TestCase
         $this->assertSame('testuser', $userInfo->username);
         $this->assertSame('pass:word:123', $userInfo->password);
     }
+
+    public function testReservedCharactersFromDsnAreDecoded(): void
+    {
+        $config = \Larafony\Framework\Mail\Transport\SmtpConfig::fromDsn('smtp://us%40er:p%3Aa%2Fss%20w%2Bd@mail.example.com:587');
+
+        $this->assertSame('us@er', $config->userInfo->username);
+        $this->assertSame('p:a/ss w+d', $config->userInfo->password);
+        $this->assertSame('mail.example.com', $config->host);
+    }
 }
