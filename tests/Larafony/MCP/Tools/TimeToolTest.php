@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Tests\MCP\Tools;
 
 use Larafony\Framework\MCP\Tools\TimeTool;
-use Mcp\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\McpTool;
 use Mcp\Schema\Content\TextContent;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;

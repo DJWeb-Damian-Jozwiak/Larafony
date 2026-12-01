@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\MCP\Contracts;
 
-use Mcp\Server;
+use Mcp\Server\Server;
 
 /**
  * Contract for MCP server factory.

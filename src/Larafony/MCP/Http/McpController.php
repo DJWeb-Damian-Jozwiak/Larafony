@@ -56,10 +56,12 @@ class McpController extends Controller
         $streamFactory = $this->container->get(StreamFactoryInterface::class);
 
         // The SDK's default protections, with hosts / origins allowed by the application config
+        $allowedOrigins = $this->stringList($config->get('mcp.http.allowed_origins', []));
         $middleware = [
-            new CorsMiddleware(allowedOrigins: $this->stringList($config->get('mcp.http.allowed_origins', []))),
+            new CorsMiddleware(allowedOrigins: $allowedOrigins),
             new DnsRebindingProtectionMiddleware(
                 allowedHosts: $this->stringList($config->get('mcp.http.allowed_hosts', ['localhost', '127.0.0.1', '[::1]'])),
+                allowedOrigins: $allowedOrigins,
                 responseFactory: $responseFactory,
                 streamFactory: $streamFactory,
             ),

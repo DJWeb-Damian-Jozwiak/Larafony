@@ -258,8 +258,8 @@ Tools are registered via `#[McpTool]` attribute with `#[Schema]` for parameters:
 
 namespace App\MCP\Tools;
 
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Mcp\Schema\Content\TextContent;
 
 class UserTool
@@ -345,7 +345,7 @@ Resources expose read-only data to AI assistants:
 
 namespace App\MCP\Resources;
 
-use Mcp\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResource;
 use Mcp\Schema\Content\TextContent;
 
 class ApiDocsResource
@@ -408,8 +408,8 @@ Prompts are pre-built templates for common AI tasks:
 
 namespace App\MCP\Prompts;
 
-use Mcp\Capability\Attribute\McpPrompt;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpPrompt;
+use Mcp\Server\Capability\Attribute\Schema;
 use Mcp\Schema\Content\PromptMessage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\Role;

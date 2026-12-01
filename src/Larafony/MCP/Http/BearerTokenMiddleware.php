@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larafony\Framework\MCP\Http;
 
+use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -40,8 +41,17 @@ final readonly class BearerTokenMiddleware implements MiddlewareInterface
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         // CORS preflight carries no credentials by definition
-        if ($request->getMethod() === 'OPTIONS' || $this->isAuthorized($request)) {
+        if ($request->getMethod() === 'OPTIONS') {
             return $handler->handle($request);
+        }
+
+        $token = $this->matchingToken($request);
+
+        if ($token !== null) {
+            // The SDK binds a session to the principal that opened it: a session of one token is closed to the others
+            return $handler->handle(
+                $request->withAttribute(StreamableHttpTransport::PRINCIPAL_ATTRIBUTE, hash('sha256', $token))
+            );
         }
 
         $body = json_encode([
@@ -56,19 +66,21 @@ final readonly class BearerTokenMiddleware implements MiddlewareInterface
             ->withBody($this->streamFactory->createStream($body));
     }
 
-    private function isAuthorized(ServerRequestInterface $request): bool
+    private function matchingToken(ServerRequestInterface $request): ?string
     {
         if (preg_match('/^Bearer\s+(\S+)$/i', trim($request->getHeaderLine('Authorization')), $matches) !== 1) {
-            return false;
+            return null;
         }
 
-        $authorized = false;
+        $matched = null;
 
         // No early exit: every configured token is compared
         foreach ($this->tokens as $token) {
-            $authorized = hash_equals($token, $matches[1]) || $authorized;
+            if (hash_equals($token, $matches[1])) {
+                $matched = $token;
+            }
         }
 
-        return $authorized;
+        return $matched;
     }
 }

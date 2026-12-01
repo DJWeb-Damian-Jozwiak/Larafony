@@ -175,7 +175,7 @@ class McpControllerTest extends TestCase
     public function testConfiguredBrowserOriginGetsCorsHeaders(): void
     {
         $this->configure([
-            'allowed_hosts' => ['mcp.example.com', 'app.example.com'],
+            'allowed_hosts' => ['mcp.example.com'],
             'allowed_origins' => ['https://app.example.com'],
         ]);
 
@@ -242,6 +242,20 @@ class McpControllerTest extends TestCase
         ]);
         $this->assertNotSame(401, $response->getStatusCode());
         $this->assertSame(401, $this->initialize()->getStatusCode());
+    }
+
+    public function testSessionBelongsToTheTokenThatOpenedIt(): void
+    {
+        $this->configure(['token' => ['test-token', 'second-token']]);
+
+        $this->assertSame(200, $this->initialize()->getStatusCode());
+        $this->assertNotNull($this->sessionId);
+        $list = ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'];
+
+        $foreign = $this->post($list, 'localhost', ['Authorization' => 'Bearer second-token']);
+        $this->assertSame(404, $foreign->getStatusCode());
+
+        $this->assertSame(200, $this->post($list)->getStatusCode());
     }
 
     public function testUnauthenticatedAccessHasToBeEnabledExplicitly(): void

@@ -7,7 +7,7 @@ namespace Larafony\Framework\Tests\MCP;
 use Larafony\Framework\Container\Contracts\ContainerContract;
 use Larafony\Framework\MCP\Contracts\McpServerFactoryContract;
 use Larafony\Framework\MCP\McpServerFactory;
-use Mcp\Server;
+use Mcp\Server\Server;
 use PHPUnit\Framework\TestCase;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;

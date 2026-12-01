@@ -139,12 +139,14 @@ Infinite scroll props (`scrollProps`, needs pagination metadata), rescued deferr
 data (`flash`) and `preserveFragment`, error bags (`X-Inertia-Error-Bag`), Precognition and SSR. The client handles
 their absence gracefully.
 
-## MCP SDK 0.1 → 0.8
+## MCP SDK 0.1 → 0.10
 
-`mcp/sdk` is bumped from `^0.1.0` to `^0.8.1` (latest release — there is no 1.0 yet). The SDK now speaks MCP spec
+`mcp/sdk` is bumped from `^0.1.0` to `^0.10.0` (latest release — there is no 1.0 yet; 0.8.x has a security advisory). The SDK now speaks MCP spec
 revisions up to **2026-07-28** (stateless HTTP) next to the handshake-era ones (`2025-06-18`, `2025-11-25`) from one
 `/mcp` endpoint. Larafony's tools, resources and prompts need no changes: the attribute API used by
-`#[McpTool]`, `#[McpResource]`, `#[McpPrompt]` and `#[Schema]` (named arguments) is compatible.
+`#[McpTool]`, `#[McpResource]`, `#[McpPrompt]` and `#[Schema]` (named arguments) is compatible - only the imports move:
+SDK 0.10 renamed `Mcp\Capability\*` to `Mcp\Server\Capability\*` (e.g. `Mcp\Server\Capability\Attribute\McpTool`)
+and `Mcp\Server` to `Mcp\Server\Server`.
 
 ### Required app changes
 
@@ -157,9 +159,9 @@ from a real domain answers `403 Forbidden` until the domain is allowed**:
 ```php
 // config/mcp.php
 'http' => [
-    // hosts the /mcp endpoint is served from (Host header), and hosts of allowed browser origins
+    // hosts the /mcp endpoint is served from (Host header)
     'allowed_hosts' => ['localhost', '127.0.0.1', '[::1]', 'mcp.example.com'],
-    // CORS: browser origins allowed to call the endpoint (default: none)
+    // browser origins allowed to call the endpoint, with scheme and port (default: none; same-origin always passes)
     'allowed_origins' => ['https://app.example.com'],
 ],
 ```
@@ -198,6 +200,9 @@ configuration). CORS preflight (`OPTIONS`) requests pass without it. The stdio t
 - `McpController` builds the SDK's default middleware stack (`CorsMiddleware`, `DnsRebindingProtectionMiddleware`)
   from `mcp.http.allowed_origins` / `mcp.http.allowed_hosts`.
 - `mcp:start` writes its startup messages to stderr: in the stdio transport stdout may only carry MCP messages.
+
+A session opened over HTTP belongs to the token that opened it (SDK 0.10 binds sessions to a principal): a request
+carrying the session id with another configured token is answered `404`.
 
 #### Discovery scans `src` only (BC break)
 

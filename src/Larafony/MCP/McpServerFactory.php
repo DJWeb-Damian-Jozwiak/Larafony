@@ -9,7 +9,7 @@ use Larafony\Framework\Config\Contracts\ConfigContract;
 use Larafony\Framework\Container\Contracts\ContainerContract;
 use Larafony\Framework\MCP\Contracts\McpServerFactoryContract;
 use Larafony\Framework\MCP\SimpleCache\SimpleCacheAdapter;
-use Mcp\Server;
+use Mcp\Server\Server;
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;

@@ -6,8 +6,8 @@ namespace Larafony\Framework\MCP\Tools;
 
 use Larafony\Framework\Container\Contracts\ContainerContract;
 use Larafony\Framework\Database\Base\Contracts\DatabaseInfoContract;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Mcp\Schema\Content\TextContent;
 
 /**

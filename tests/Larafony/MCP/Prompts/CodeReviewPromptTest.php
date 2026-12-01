@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\Tests\MCP\Prompts;
 
 use Larafony\Framework\MCP\Prompts\CodeReviewPrompt;
-use Mcp\Capability\Attribute\McpPrompt;
+use Mcp\Server\Capability\Attribute\McpPrompt;
 use Mcp\Schema\Content\PromptMessage;
 use Mcp\Schema\Enum\Role;
 use PHPUnit\Framework\TestCase;

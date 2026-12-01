@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Larafony\Framework\MCP\Resources;
 
 use Larafony\Framework\Web\Config;
-use Mcp\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResource;
 use Mcp\Schema\Content\TextContent;
 
 /**
