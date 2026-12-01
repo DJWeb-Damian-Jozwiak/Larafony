@@ -369,3 +369,10 @@ choose the row to overwrite (`id`), the table (`table`), the key (`primary_key_n
   by 2.x no longer match, so "remember me" users have to log in once more. The `remember_token` column (100 chars)
   is large enough.
 
+## Error pages: fatal errors respect debug mode
+
+`DetailedErrorHandler` rendered the debug page (message, paths, stack trace, source code) for fatal errors
+(`E_ERROR`, out of memory, ...) even with debug off. Fatal errors now take the same path as exceptions: the debug
+page only in debug mode, `errors.500` otherwise - and plain `Internal Server Error` if that view cannot be rendered
+during shutdown.
+

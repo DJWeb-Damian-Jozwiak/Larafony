@@ -147,4 +147,53 @@ final class DetailedErrorHandlerTest extends TestCase
 
         $this->assertStringContainsString('backtrace', $output);
     }
+
+    /**
+     * @param array<string, string> $views rendered output by view name
+     */
+    private function fatalError(bool $debug, array $views): string
+    {
+        $contract = $this->createStub(RendererContract::class);
+        $contract->method('render')->willReturnCallback(
+            static fn (string $view) => $views[$view] ?? throw new \RuntimeException("View {$view} failed")
+        );
+        $handler = new class (new ViewManager($contract), $debug) extends DetailedErrorHandler {
+            public function fatal(): void
+            {
+                $this->handleFatalError([
+                    'type' => E_ERROR,
+                    'message' => 'Allowed memory size exhausted in SecretService',
+                    'file' => '/app/src/SecretService.php',
+                    'line' => 10,
+                ]);
+            }
+        };
+
+        ob_start();
+        $handler->fatal();
+
+        return (string) ob_get_clean();
+    }
+
+    public function testFatalErrorRendersProductionViewWhenDebugIsOff(): void
+    {
+        $output = $this->fatalError(debug: false, views: ['errors.500' => '<h1>500</h1>', 'errors.debug' => 'DEBUG PAGE']);
+
+        $this->assertSame('<h1>500</h1>', $output);
+    }
+
+    public function testFatalErrorRendersDebugViewOnlyInDebugMode(): void
+    {
+        $output = $this->fatalError(debug: true, views: ['errors.500' => '<h1>500</h1>', 'errors.debug' => 'DEBUG PAGE']);
+
+        $this->assertSame('DEBUG PAGE', $output);
+    }
+
+    public function testFatalErrorFallsBackToPlainTextWhenTheViewFails(): void
+    {
+        $output = $this->fatalError(debug: false, views: []);
+
+        $this->assertSame('Internal Server Error', $output);
+        $this->assertStringNotContainsString('SecretService', $output);
+    }
 }

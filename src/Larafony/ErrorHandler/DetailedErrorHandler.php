@@ -49,15 +49,22 @@ class DetailedErrorHandler implements ErrorHandler
     }
 
     /**
-     * @param array{type: int, message: string, file: string, line: int} $error
+     * Fatal errors go through handle() like exceptions: the debug page is shown only in debug mode.
      *
-     * @codeCoverageIgnore
+     * @param array{type: int, message: string, file: string, line: int} $error
      */
     protected function handleFatalError(array $error): void
     {
-        http_response_code(500);
         $exception = new ErrorException($error['message'], 0, $error['type'], $error['file'], $error['line']);
-        echo $this->renderDebugView($exception);
+
+        try {
+            $this->handle($exception);
+        } catch (Throwable) {
+            // The process is shutting down (possibly out of memory) - a view that cannot be rendered must not
+            // surface as a second, unhandled error with its own message and trace
+            http_response_code(500);
+            echo 'Internal Server Error';
+        }
     }
 
     protected function renderDebugView(Throwable $exception): string
