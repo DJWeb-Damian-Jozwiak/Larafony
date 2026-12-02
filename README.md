@@ -2,8 +2,25 @@
 
 ![Larafony Logo](logo.png)
 
-**Larafony** is a modern, lightweight PHP framework that combines the **developer experience of Laravel**, the **robustness of Symfony**, and the **power of PHP 8.5** — all without compromise.  
+**Larafony** is a modern, lightweight PHP framework that combines the **developer experience of Laravel**, the **robustness of Symfony**, and the **power of PHP 8.6** — all without compromise.  
 It’s designed for **production-grade applications**, not tutorials or demos.
+
+---
+
+## 🆕 Larafony 3.0
+
+Larafony 3.0 requires **PHP 8.6** and uses what the language now offers out of the box:
+
+- **Partial function application and the pipe operator** across the framework code
+- **`Time\Duration`** accepted wherever a number of seconds or a `DateInterval` was (cache, queues, HTTP client, clock)
+- **`Io\Poll`** (epoll / kqueue) in the WebSocket engine instead of `select()`
+- **Native `SortDirection`** in the query builder (replaces `OrderDirection` — BC break)
+- **Inertia.js v3** protocol support
+- **MCP SDK 0.10** — bearer token and allowed hosts for the HTTP endpoint
+- **Non-interactive mode** of the console error handler (CI, cron, pipes)
+- Security hardening: password rehash on login, mass assignment protection, validated query identifiers, enforced SMTP encryption
+
+Upgrading from 2.x? See [UPGRADE-3.0.md](docs/UPGRADE-3.0.md) for every breaking change and the required app changes.
 
 ---
 
@@ -21,16 +38,22 @@ It’s designed for **production-grade applications**, not tutorials or demos.
     - **Inertia.js**
     - **Vue.js**
     - **Blade**
-    - **Twig**
+    - **Twig** and **Smarty** (via [bridges](#-official-bridges))
 
 - **🪶 Minimal Dependencies**  
-  A **minimal `composer.json`** — PSR packages only. No unnecessary framework bloat.
+  A **minimal `composer.json`** — PSR packages plus the official **MCP SDK** (with `symfony/finder` and `php-http/discovery` it relies on). No unnecessary framework bloat.
 
 - **🧱 Custom Middleware Stack**  
   A powerful yet simple **middleware pipeline**, inspired by PSR-15 and fine-tuned for performance.
 
 - **📊 Built-in Backend Analytics**  
   Privacy-friendly, **cookie-free analytics**, with no dependence on Google or external trackers.
+
+- **🤖 Model Context Protocol in the Core**  
+  MCP server over **stdio** and **HTTP**, with attribute-based tools, resources and prompts.
+
+- **🔌 WebSockets**  
+  A fiber-based WebSocket engine built on `Io\Poll`, or ReactPHP through a bridge.
 
 ---
 
@@ -52,7 +75,7 @@ It’s designed for **production-grade applications**, not tutorials or demos.
 - Composer 2.9+
 - PSR-compliant HTTP and container packages (installed automatically)
 - OpenSSL enabled
-- extensions enabled: `curl`, `mbstring`,`pdo`, `uri`, `xml`
+- extensions enabled: `curl`, `mbstring`, `pdo`, `uri`, `xml` (`sockets` for the WebSocket engine)
 
 ⚠️ If you see deprecation warnings during `composer create-project`,
 run:
@@ -87,7 +110,7 @@ See [DOCKER.md](DOCKER.md) for complete Docker setup and usage instructions.
 - [x] HTTP client using PSR-18 (Simple Guzzle replacement) — [Chapter 7](docs/Larafony/chapter_7.md)
 - [x] Environment variables and configuration — [Chapter 8](docs/Larafony/chapter_8.md)
 
-### ⚙️ Console & Databasechap
+### ⚙️ Console & Database
 - [x] Console Kernel — [Chapter 9](docs/Larafony/chapter_9.md)
 - [x] MySQL Schema Builder — [Chapter 10](docs/Larafony/chapter_10.md)
 - [x] MySQL Query Builder — [Chapter 11](docs/Larafony/chapter_11.md)
@@ -121,15 +144,13 @@ See [DOCKER.md](DOCKER.md) for complete Docker setup and usage instructions.
 - [X] Event System (PSR-14) — [Chapter 26](docs/Larafony/chapter_26.md)
 - [X] Debugbar +  Model Eager Loading— [Chapter 27](docs/Larafony/chapter_27.md)
 - [x] Jobs and Queues — [Chapter 28](docs/Larafony/chapter_28.md)
-- [ ] Simple WebSockets (almost from scratch) — [Chapter 29](docs/Larafony/chapter_29.md)
-- [ ] Model Context Protocol — A new way of communication — Chapter 30
+- [x] Simple WebSockets (almost from scratch) — [Chapter 29](docs/Larafony/chapter_29.md)
+- [x] Model Context Protocol — A new way of communication — [Chapter 30](docs/Larafony/chapter_30.md)
 
 ### 🧭 Meta
-- [ ] Why Larafony — Comparing with Laravel, Symfony, CodeIgniter — Chapter 31
+- [x] Why Larafony — Comparing with Laravel, Symfony, CodeIgniter — Chapter 31
 
 ### 🧩 The Philosophy of the Final Chapters
-
-**This will be updated while following packages reach FULL php8.5 support.**
 
 Larafony’s journey doesn’t end with writing code — it ends with understanding.
 
@@ -158,12 +179,29 @@ Welcome to the end of the framework —
 and the beginning of **your own**.
 
 ### ⚙️ Extending with mature Libraries
-- [ ] Larafony bridges - Chapter 32
-  - [ ] View Bridges (Twig & Smarty)
-  - [ ] Use Carbon instead of ClockFactory
-  - [ ] Use Monolog
-  - [ ] Use Symfony Mailer
-  - [ ] Use Guzzle Http
+- [x] Larafony bridges — [Chapter 32](docs/Larafony/chapter_32.md)
+
+## 🔌 Official Bridges
+
+Every bridge is a separate package that swaps a built-in component for a mature library. All of them require **PHP 8.6** and `larafony/core ^3.0`.
+
+| Package | Replaces / adds | Library |
+|---|---|---|
+| [larafony/clock-carbon](https://github.com/DJWeb-Damian-Jozwiak/larafony-clock-carbon) | Clock (PSR-20) | Carbon |
+| [larafony/http-guzzle](https://github.com/DJWeb-Damian-Jozwiak/larafony-http-guzzle) | HTTP client (PSR-18) | Guzzle |
+| [larafony/log-monolog](https://github.com/DJWeb-Damian-Jozwiak/larafony-log-monolog) | Logger (PSR-3) | Monolog |
+| [larafony/mail-symfony](https://github.com/DJWeb-Damian-Jozwiak/larafony-mail-symfony) | Mail transport | Symfony Mailer |
+| [larafony/view-twig](https://github.com/DJWeb-Damian-Jozwiak/larafony-twig) | View engine | Twig |
+| [larafony/view-smarty](https://github.com/DJWeb-Damian-Jozwiak/larafony-view-smarty) | View engine | Smarty |
+| [larafony/env-phpdotenv](https://github.com/DJWeb-Damian-Jozwiak/larafony-env-phpdotenv) | Environment loader | vlucas/phpdotenv |
+| [larafony/storage-flysystem](https://github.com/DJWeb-Damian-Jozwiak/larafony-storage-flysystem) | File storage (S3, FTP, SFTP) | Flysystem |
+| [larafony/debugbar-php](https://github.com/DJWeb-Damian-Jozwiak/larafony-debugbar-php) | Debug bar | PHP Debug Bar |
+| [larafony/websocket-react](https://github.com/DJWeb-Damian-Jozwiak/larafony-websocket-react) | WebSocket engine | ReactPHP |
+| [larafony/mcp-assistant](https://github.com/DJWeb-Damian-Jozwiak/larafony-mcp-assistant) | MCP tools, resources and prompts for AI assistants | — |
+
+```bash
+composer require larafony/log-monolog
+```
 
 ## 🚀 Quick Start
 
@@ -204,7 +242,7 @@ composer quality
 
 Interested in **how Larafony is built step by step?**
 
-Check out my full PHP 8.5 course, where I explain everything from architecture to implementation — no magic, just clean code.
+Check out my full PHP 8.6 course, where I explain everything from architecture to implementation — no magic, just clean code.
 
 👉 Get it now at [masterphp.eu](https://masterphp.eu)
 
