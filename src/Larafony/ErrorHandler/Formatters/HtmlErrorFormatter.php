@@ -79,7 +79,7 @@ readonly class HtmlErrorFormatter
                     📁 {$file}:{$line}
                 </div>
                 <div style="color: #a8daff; margin-bottom: 10px;">
-                    📚 Backtrace (PHP 8.5):
+                    📚 Backtrace (PHP 8.6):
                 </div>
                 <div style="color: #c3c3c3;">
                     {$trace}

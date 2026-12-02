@@ -35,7 +35,9 @@ final readonly class BearerTokenMiddleware implements MiddlewareInterface
         private ResponseFactoryInterface $responseFactory,
         private StreamFactoryInterface $streamFactory,
     ) {
-        $this->tokens = array_values(array_filter($tokens, static fn (string $token) => $token !== ''));
+        $this->tokens = $tokens
+            |> array_filter(?, static fn (string $token) => $token !== '')
+            |> array_values(...);
     }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface

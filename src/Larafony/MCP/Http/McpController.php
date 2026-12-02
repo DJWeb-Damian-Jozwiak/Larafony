@@ -91,6 +91,8 @@ class McpController extends Controller
      */
     private function stringList(mixed $value): array
     {
-        return array_values(array_filter((array) $value, is_string(...)));
+        return (array) $value
+            |> array_filter(?, is_string(...))
+            |> array_values(...);
     }
 }
